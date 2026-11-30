@@ -4743,6 +4743,108 @@ class AppLocalizationsZh extends AppLocalizations {
   String get naiStateDegraded => '性能下降';
 
   @override
+  String get promptAssetsTitle => '画师串与提示词';
+
+  @override
+  String get artistStrings => '画师串';
+
+  @override
+  String get promptAssetCharacters => '提示词';
+
+  @override
+  String get searchPromptAssets => '搜索名称、提示词、作者或来源…';
+
+  @override
+  String get defaultCategory => '未分组';
+
+  @override
+  String get classification => '分组标签';
+
+  @override
+  String get promptAssetGroupTagHint => '输入新标签，或点选下方已有标签';
+
+  @override
+  String get existingPromptAssetTags => '已有标签';
+
+  @override
+  String get selectPromptAssetTags => '选择一个或多个标签';
+
+  @override
+  String get searchAssetTags => '搜索标签…';
+
+  @override
+  String get previewImages => '预览图';
+
+  @override
+  String get noPreview => '暂无预览';
+
+  @override
+  String get selectImages => '选择图片';
+
+  @override
+  String get generatePreviewWithCost => '生成预览';
+
+  @override
+  String get addArtistString => '新增画师串';
+
+  @override
+  String get addCharacterAsset => '新增提示词';
+
+  @override
+  String get editPromptAsset => '编辑素材';
+
+  @override
+  String get authorOptionalHint => '可选，填写作者';
+
+  @override
+  String get sourceOptionalHint => '可选，填写来源链接或出处';
+
+  @override
+  String get enterNameHint => '给这条素材起个名称';
+
+  @override
+  String get promptPositiveTitle => '正面提示词';
+
+  @override
+  String get promptNegativeTitle => '负面提示词';
+
+  @override
+  String deletePromptAssetConfirm(String name) {
+    return '确定删除“$name”？此操作无法撤销。';
+  }
+
+  @override
+  String promptAssetPreviewLimit(int max) {
+    return '最多保存 $max 张预览图。';
+  }
+
+  @override
+  String promptAssetCharacterLimit(int max) {
+    return '当前模型最多可添加 $max 张角色卡。';
+  }
+
+  @override
+  String get promptAssetSaved => '素材已保存';
+
+  @override
+  String get promptAssetDeleted => '素材已删除';
+
+  @override
+  String get promptAssetAdded => '已加入创作';
+
+  @override
+  String get useInGeneration => '加入创作';
+
+  @override
+  String get noPromptAssets => '这里还没有素材';
+
+  @override
+  String get promptAssetsEmptyHint => '添加常用画师串或提示词，之后可以一键加入创作。';
+
+  @override
+  String get promptAssetsNoMatch => '没有找到匹配的素材。';
+
+  @override
   String get naiStateMaintenance => '维护中';
 
   @override

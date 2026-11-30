@@ -8320,6 +8320,198 @@ abstract class AppLocalizations {
   /// **'性能下降'**
   String get naiStateDegraded;
 
+  /// No description provided for @promptAssetsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'画师串与提示词'**
+  String get promptAssetsTitle;
+
+  /// No description provided for @artistStrings.
+  ///
+  /// In zh, this message translates to:
+  /// **'画师串'**
+  String get artistStrings;
+
+  /// No description provided for @promptAssetCharacters.
+  ///
+  /// In zh, this message translates to:
+  /// **'提示词'**
+  String get promptAssetCharacters;
+
+  /// No description provided for @searchPromptAssets.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索名称、提示词、作者或来源…'**
+  String get searchPromptAssets;
+
+  /// No description provided for @defaultCategory.
+  ///
+  /// In zh, this message translates to:
+  /// **'未分组'**
+  String get defaultCategory;
+
+  /// No description provided for @classification.
+  ///
+  /// In zh, this message translates to:
+  /// **'分组标签'**
+  String get classification;
+
+  /// No description provided for @promptAssetGroupTagHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'输入新标签，或点选下方已有标签'**
+  String get promptAssetGroupTagHint;
+
+  /// No description provided for @existingPromptAssetTags.
+  ///
+  /// In zh, this message translates to:
+  /// **'已有标签'**
+  String get existingPromptAssetTags;
+
+  /// No description provided for @selectPromptAssetTags.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择一个或多个标签'**
+  String get selectPromptAssetTags;
+
+  /// No description provided for @searchAssetTags.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索标签…'**
+  String get searchAssetTags;
+
+  /// No description provided for @previewImages.
+  ///
+  /// In zh, this message translates to:
+  /// **'预览图'**
+  String get previewImages;
+
+  /// No description provided for @noPreview.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无预览'**
+  String get noPreview;
+
+  /// No description provided for @selectImages.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择图片'**
+  String get selectImages;
+
+  /// No description provided for @generatePreviewWithCost.
+  ///
+  /// In zh, this message translates to:
+  /// **'生成预览'**
+  String get generatePreviewWithCost;
+
+  /// No description provided for @addArtistString.
+  ///
+  /// In zh, this message translates to:
+  /// **'新增画师串'**
+  String get addArtistString;
+
+  /// No description provided for @addCharacterAsset.
+  ///
+  /// In zh, this message translates to:
+  /// **'新增提示词'**
+  String get addCharacterAsset;
+
+  /// No description provided for @editPromptAsset.
+  ///
+  /// In zh, this message translates to:
+  /// **'编辑素材'**
+  String get editPromptAsset;
+
+  /// No description provided for @authorOptionalHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'可选，填写作者'**
+  String get authorOptionalHint;
+
+  /// No description provided for @sourceOptionalHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'可选，填写来源链接或出处'**
+  String get sourceOptionalHint;
+
+  /// No description provided for @enterNameHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'给这条素材起个名称'**
+  String get enterNameHint;
+
+  /// No description provided for @promptPositiveTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'正面提示词'**
+  String get promptPositiveTitle;
+
+  /// No description provided for @promptNegativeTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'负面提示词'**
+  String get promptNegativeTitle;
+
+  /// No description provided for @deletePromptAssetConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'确定删除“{name}”？此操作无法撤销。'**
+  String deletePromptAssetConfirm(String name);
+
+  /// No description provided for @promptAssetPreviewLimit.
+  ///
+  /// In zh, this message translates to:
+  /// **'最多保存 {max} 张预览图。'**
+  String promptAssetPreviewLimit(int max);
+
+  /// No description provided for @promptAssetCharacterLimit.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前模型最多可添加 {max} 张角色卡。'**
+  String promptAssetCharacterLimit(int max);
+
+  /// No description provided for @promptAssetSaved.
+  ///
+  /// In zh, this message translates to:
+  /// **'素材已保存'**
+  String get promptAssetSaved;
+
+  /// No description provided for @promptAssetDeleted.
+  ///
+  /// In zh, this message translates to:
+  /// **'素材已删除'**
+  String get promptAssetDeleted;
+
+  /// No description provided for @promptAssetAdded.
+  ///
+  /// In zh, this message translates to:
+  /// **'已加入创作'**
+  String get promptAssetAdded;
+
+  /// No description provided for @useInGeneration.
+  ///
+  /// In zh, this message translates to:
+  /// **'加入创作'**
+  String get useInGeneration;
+
+  /// No description provided for @noPromptAssets.
+  ///
+  /// In zh, this message translates to:
+  /// **'这里还没有素材'**
+  String get noPromptAssets;
+
+  /// No description provided for @promptAssetsEmptyHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'添加常用画师串或提示词，之后可以一键加入创作。'**
+  String get promptAssetsEmptyHint;
+
+  /// No description provided for @promptAssetsNoMatch.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有找到匹配的素材。'**
+  String get promptAssetsNoMatch;
+
   /// No description provided for @naiStateMaintenance.
   ///
   /// In zh, this message translates to:

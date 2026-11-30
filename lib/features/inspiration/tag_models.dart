@@ -18,6 +18,9 @@ final class TagCategory {
   static const scene = TagCategory._('scene');
   static const other = TagCategory._('other');
 
+  /// Prompt-asset storage only; deliberately not part of the normal inspiration tabs.
+  static const promptAssets = TagCategory._('c_plana_prompt_assets');
+
   static const builtins = [character, artist, scene, other];
 
   static const customPrefix = 'c_';
@@ -193,6 +196,16 @@ class TagCategoryDef {
   }
 }
 
+/// Internal custom category used by Prompt Assets. It is persisted/backed up like
+/// a custom category, but [TagLibraryState.tabKeys] keeps it out of the general
+/// inspiration library.
+final TagCategoryDef kPromptAssetsCategoryDef = TagCategoryDef.custom(
+  id: TagCategory.promptAssets.name,
+  label: '提示词',
+  iconName: 'Sparkles',
+  layout: TagCardLayout.none,
+);
+
 const kTagCategoryDefs = <TagCategoryDef>[
   TagCategoryDef(
     TagCategory.character,
@@ -272,6 +285,7 @@ String _builtinSearchHint(String webId) => switch (webId) {
 };
 
 TagCategoryDef tagCategoryDef(TagCategory c) {
+  if (c == TagCategory.promptAssets) return kPromptAssetsCategoryDef;
   for (final d in kTagCategoryDefs) {
     if (d.key == c) {
       return d.withLabel(
@@ -395,6 +409,7 @@ class TagEntry {
   static const clearRecipe = Object();
 
   TagEntry copyWith({
+    TagCategory? category,
     String? name,
     String? positive,
     String? negative,
@@ -407,9 +422,10 @@ class TagEntry {
     String? createdBy,
     Object? recipe,
     bool? mosaic,
+    Map<String, dynamic>? extra,
   }) => TagEntry(
     id: id,
-    category: category,
+    category: category ?? this.category,
     name: name ?? this.name,
     positive: positive ?? this.positive,
     negative: negative ?? this.negative,
@@ -426,7 +442,7 @@ class TagEntry {
     recipe: identical(recipe, clearRecipe)
         ? null
         : (recipe as StyleRecipe? ?? this.recipe),
-    extra: extra,
+    extra: extra ?? this.extra,
     mosaic: mosaic ?? this.mosaic,
   );
 

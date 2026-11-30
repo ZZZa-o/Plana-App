@@ -5158,6 +5158,110 @@ class AppLocalizationsEn extends AppLocalizations {
   String get naiStateDegraded => 'degraded performance';
 
   @override
+  String get promptAssetsTitle => 'Artist Strings & Prompts';
+
+  @override
+  String get artistStrings => 'Artist strings';
+
+  @override
+  String get promptAssetCharacters => 'Prompts';
+
+  @override
+  String get searchPromptAssets =>
+      'Search names, prompts, authors, or sources…';
+
+  @override
+  String get defaultCategory => 'Ungrouped';
+
+  @override
+  String get classification => 'Group tag';
+
+  @override
+  String get promptAssetGroupTagHint => 'Enter a new tag, or choose one below';
+
+  @override
+  String get existingPromptAssetTags => 'Existing tags';
+
+  @override
+  String get selectPromptAssetTags => 'Select one or more tags';
+
+  @override
+  String get searchAssetTags => 'Search tags…';
+
+  @override
+  String get previewImages => 'Preview images';
+
+  @override
+  String get noPreview => 'No preview yet';
+
+  @override
+  String get selectImages => 'Choose images';
+
+  @override
+  String get generatePreviewWithCost => 'Generate preview';
+
+  @override
+  String get addArtistString => 'Add artist string';
+
+  @override
+  String get addCharacterAsset => 'Add prompt';
+
+  @override
+  String get editPromptAsset => 'Edit prompt asset';
+
+  @override
+  String get authorOptionalHint => 'Optional: creator or author';
+
+  @override
+  String get sourceOptionalHint => 'Optional: source link or reference';
+
+  @override
+  String get enterNameHint => 'Name this prompt asset';
+
+  @override
+  String get promptPositiveTitle => 'Positive prompt';
+
+  @override
+  String get promptNegativeTitle => 'Negative prompt';
+
+  @override
+  String deletePromptAssetConfirm(String name) {
+    return 'Delete “$name”? This can\'t be undone.';
+  }
+
+  @override
+  String promptAssetPreviewLimit(int max) {
+    return 'You can save up to $max preview images.';
+  }
+
+  @override
+  String promptAssetCharacterLimit(int max) {
+    return 'This model supports up to $max character cards.';
+  }
+
+  @override
+  String get promptAssetSaved => 'Prompt asset saved';
+
+  @override
+  String get promptAssetDeleted => 'Prompt asset deleted';
+
+  @override
+  String get promptAssetAdded => 'Added to creation';
+
+  @override
+  String get useInGeneration => 'Use in creation';
+
+  @override
+  String get noPromptAssets => 'No prompt assets here yet';
+
+  @override
+  String get promptAssetsEmptyHint =>
+      'Save artist strings or prompts to reuse them in one tap.';
+
+  @override
+  String get promptAssetsNoMatch => 'No matching prompt assets found.';
+
+  @override
   String get naiStateMaintenance => 'maintenance';
 
   @override

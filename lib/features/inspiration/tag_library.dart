@@ -67,7 +67,8 @@ class TagLibraryState {
       for (final d in kTagCategoryDefs)
         if (d.webId != 'other') d.webId,
       kCodexTabKey,
-      for (final d in customDefs) d.webId,
+      for (final d in customDefs)
+        if (d.key != TagCategory.promptAssets) d.webId,
       'other',
     ];
     return [
@@ -218,11 +219,16 @@ class TagLibrary extends AsyncNotifier<TagLibraryState> {
             ],
     };
     final layout = j['categories'] is Map ? j['categories'] as Map : const {};
+    final customDefs = _defs(layout['defs']);
+    if (entries.any((e) => e.category == TagCategory.promptAssets) &&
+        !customDefs.any((d) => d.key == TagCategory.promptAssets)) {
+      customDefs.add(kPromptAssetsCategoryDef);
+    }
     return TagLibraryState(
       entries: entries,
       pools: byCat(j['pools']),
       usage: byCat(j['usage']),
-      customDefs: _defs(layout['defs']),
+      customDefs: customDefs,
       order: _strs(layout['order']),
       hidden: _strs(layout['hidden']).toSet(),
       labels: _labelsOf(layout['defs']),
@@ -283,7 +289,12 @@ class TagLibrary extends AsyncNotifier<TagLibraryState> {
     } else {
       list.add(e);
     }
-    await _set(_s.copyWith(entries: list));
+    final customDefs = [..._s.customDefs];
+    if (e.category == TagCategory.promptAssets &&
+        !customDefs.any((d) => d.key == TagCategory.promptAssets)) {
+      customDefs.add(kPromptAssetsCategoryDef);
+    }
+    await _set(_s.copyWith(entries: list, customDefs: customDefs));
   }
 
   Future<void> remove(String id) async {
@@ -484,9 +495,7 @@ class TagLibrary extends AsyncNotifier<TagLibraryState> {
     for (final item in entries) {
       if (item.category != cat) continue;
       final isMine =
-          myUserId != null &&
-          myUserId.isNotEmpty &&
-          item.createdBy == myUserId;
+          myUserId != null && myUserId.isNotEmpty && item.createdBy == myUserId;
       final idx = _findLocalIndex(list, item);
       if (idx >= 0) {
         var existing = list[idx];
@@ -571,6 +580,7 @@ class TagLibrary extends AsyncNotifier<TagLibraryState> {
 
   /// 删类别,连同它的条目、标签池与最近使用。
   Future<void> removeCategory(TagCategory c) async {
+    if (c == TagCategory.promptAssets) return;
     for (final e in _s.entries) {
       if (e.category == c) unawaited(_gcPreviewFiles(e.previews));
     }

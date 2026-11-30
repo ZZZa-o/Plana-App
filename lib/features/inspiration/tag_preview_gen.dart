@@ -20,8 +20,7 @@ import '../../l10n/l10n.dart';
 
 /// 编辑器预览图生成:参数与提示词模板逐字对齐 web(useOCManager
 /// generatePreviewBase64 / useArtistManager buildPreviewPrompts)。
-/// GenParams 默认值即 web 预览参数(4.5 Full · 28 步 · CFG5 · Euler A ·
-/// karras),仅覆盖宽高与正负向;按接入方式走直连流式或 bot 任务。
+/// 预览专用设置为 Small 档尺寸、16 步和单张;按接入方式走直连流式或 bot 任务。
 
 const _kCommonPositive =
     'best quality, amazing quality, very aesthetic, absurdres, very aesthetic, '
@@ -54,6 +53,17 @@ const _kArtistNegative =
     'very displeasing, chromatic aberration, dithering, halftone, screentone, '
     'multiple views, logo, too many watermarks, negative space, blank page, 1';
 
+const kPromptAssetPreviewSteps = 16;
+
+/// NovelAI 官方 Small 档尺寸,分别保留画师示例的横幅与角色示例的竖幅构图。
+({int width, int height}) promptAssetPreviewSize(TagCategory cat) =>
+    switch (cat) {
+      TagCategory.artist => (width: 640, height: 384),
+      TagCategory.character => (width: 384, height: 640),
+      TagCategory.promptAssets => (width: 640, height: 384),
+      _ => throw StateError(l10nNow.noPreviewForCat),
+    };
+
 /// 画师串四张预览的随机语法模板(氛围/场景服饰/色彩情绪/构图盲测)。
 List<String> artistPreviewPrompts(String artistString) => [
   '$artistString, -2::artist collaboration::, '
@@ -76,6 +86,31 @@ List<String> artistPreviewPrompts(String artistString) => [
       '||highly detailed background|simple background||, $_kCommonPositive',
 ];
 
+GenerateState buildTagPreviewState({
+  required TagCategory cat,
+  required String positive,
+  required int slot,
+}) {
+  final p = positive.trim();
+  final size = promptAssetPreviewSize(cat);
+  final (String prompt, String negative) = switch (cat) {
+    TagCategory.character => ('$_kOcStylePrefix, $p', _kOcNegative),
+    TagCategory.artist => (artistPreviewPrompts(p)[slot % 4], _kArtistNegative),
+    TagCategory.promptAssets => (p, ''),
+    _ => throw StateError(l10nNow.noPreviewForCat),
+  };
+  return GenerateState.initial().copyWith(
+    prompt: prompt,
+    negativePrompt: negative,
+    params: const GenParams().copyWith(
+      width: size.width,
+      height: size.height,
+      steps: kPromptAssetPreviewSteps,
+      batchCount: 1,
+    ),
+  );
+}
+
 /// 生成一张预览。[slot] 对画师串选模板(0-3);角色恒用固定前缀 + 条目正向。
 /// 失败抛异常(message 可直接展示)。
 Future<Uint8List> generateTagPreview(
@@ -85,23 +120,7 @@ Future<Uint8List> generateTagPreview(
   required int slot,
   void Function(int step, int total)? onStep,
 }) async {
-  final p = positive.trim();
-  final (int w, int h, String prompt, String negative) = switch (cat) {
-    TagCategory.character => (832, 1216, '$_kOcStylePrefix, $p', _kOcNegative),
-    TagCategory.artist => (
-      1216,
-      832,
-      artistPreviewPrompts(p)[slot % 4],
-      _kArtistNegative,
-    ),
-    _ => throw StateError(l10nNow.noPreviewForCat),
-  };
-
-  final s = GenerateState.initial().copyWith(
-    prompt: prompt,
-    negativePrompt: negative,
-    params: const GenParams().copyWith(width: w, height: h),
-  );
+  final s = buildTagPreviewState(cat: cat, positive: positive, slot: slot);
 
   if (ref.read(authModeProvider).value == AuthMode.bot) {
     final session = ref.read(botSessionProvider).value;

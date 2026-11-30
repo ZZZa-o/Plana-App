@@ -4744,6 +4744,108 @@ class AppLocalizationsJa extends AppLocalizations {
   String get naiStateDegraded => '性能下降';
 
   @override
+  String get promptAssetsTitle => '絵師・プロンプト';
+
+  @override
+  String get artistStrings => '絵師プロンプト';
+
+  @override
+  String get promptAssetCharacters => 'プロンプト';
+
+  @override
+  String get searchPromptAssets => '名前、プロンプト、作者、出典を検索…';
+
+  @override
+  String get defaultCategory => '未分類';
+
+  @override
+  String get classification => 'グループタグ';
+
+  @override
+  String get promptAssetGroupTagHint => '新しいタグを入力するか、下から選択';
+
+  @override
+  String get existingPromptAssetTags => '既存のタグ';
+
+  @override
+  String get selectPromptAssetTags => 'タグを選択';
+
+  @override
+  String get searchAssetTags => 'タグを検索…';
+
+  @override
+  String get previewImages => 'プレビュー画像';
+
+  @override
+  String get noPreview => 'プレビューなし';
+
+  @override
+  String get selectImages => '画像を選択';
+
+  @override
+  String get generatePreviewWithCost => 'プレビューを生成';
+
+  @override
+  String get addArtistString => '絵師プロンプトを追加';
+
+  @override
+  String get addCharacterAsset => 'プロンプトを追加';
+
+  @override
+  String get editPromptAsset => '素材を編集';
+
+  @override
+  String get authorOptionalHint => '任意：作者';
+
+  @override
+  String get sourceOptionalHint => '任意：出典リンクや参照元';
+
+  @override
+  String get enterNameHint => '素材の名前を入力';
+
+  @override
+  String get promptPositiveTitle => 'ポジティブプロンプト';
+
+  @override
+  String get promptNegativeTitle => 'ネガティブプロンプト';
+
+  @override
+  String deletePromptAssetConfirm(String name) {
+    return '「$name」を削除しますか？元に戻せません。';
+  }
+
+  @override
+  String promptAssetPreviewLimit(int max) {
+    return 'プレビュー画像は最大 $max 枚保存できます。';
+  }
+
+  @override
+  String promptAssetCharacterLimit(int max) {
+    return '現在のモデルではキャラクターカードを最大 $max 枚追加できます。';
+  }
+
+  @override
+  String get promptAssetSaved => '素材を保存しました';
+
+  @override
+  String get promptAssetDeleted => '素材を削除しました';
+
+  @override
+  String get promptAssetAdded => '作成画面に追加しました';
+
+  @override
+  String get useInGeneration => '作成に使う';
+
+  @override
+  String get noPromptAssets => '素材はまだありません';
+
+  @override
+  String get promptAssetsEmptyHint => '絵師プロンプトや一般プロンプトを保存すると、ワンタップで再利用できます。';
+
+  @override
+  String get promptAssetsNoMatch => '一致する素材が見つかりません。';
+
+  @override
   String get naiStateMaintenance => '维护中';
 
   @override

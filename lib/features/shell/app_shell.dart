@@ -27,10 +27,10 @@ import '../generate/models.dart' as m;
 import '../generate/widgets/common.dart' show hintSnack;
 import '../inspiration/inspiration_page.dart';
 import '../inpaint/inpaint_overlay.dart' show inpaintSessionProvider;
+import '../prompt_assets/prompt_assets_page.dart';
 import '../profile/profile_page.dart';
 import '../update/update_service.dart';
 import '../update/update_sheet.dart' show showUpdateSheet;
-import 'image_placeholder_page.dart';
 import 'float_theme_intro.dart';
 import 'shell_state.dart';
 import '../../l10n/l10n.dart';
@@ -57,7 +57,7 @@ class _AppShellState extends ConsumerState<AppShell> {
   static const _pages = [
     GeneratePage(),
     GalleryPage(),
-    ImagePlaceholderPage(),
+    PromptAssetsPage(),
     InspirationPage(),
     ProfilePage(),
   ];
