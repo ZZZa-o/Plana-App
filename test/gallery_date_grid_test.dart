@@ -4,16 +4,44 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plana_app/core/store/app_stores.dart';
-import 'package:plana_app/core/store/ui_prefs.dart';
 import 'package:plana_app/core/theme/app_theme.dart';
-import 'package:plana_app/features/gallery/gallery_date_filter.dart';
+import 'package:plana_app/features/gallery/gallery_groups.dart';
+import 'package:plana_app/features/gallery/gallery_search.dart';
 import 'package:plana_app/features/gallery/models.dart';
 import 'package:plana_app/features/gallery/widgets/gallery_grid_sheet.dart';
-import 'package:plana_app/features/gallery/widgets/gallery_range_picker.dart';
 import 'package:plana_app/features/gallery/widgets/result_thumb.dart';
 
+class _ScrollGalleryStyles extends GalleryStyleTags {
+  @override
+  Future<Map<String, List<GroupTag>>> build() async => {
+    for (var i = 0; i < 60; i++) 'gen$i': [(key: 'style-$i', label: '画师 $i')],
+  };
+}
+
+class _FixedGallerySearch extends GallerySearchNotifier {
+  @override
+  GallerySearchState build() => GallerySearchState(
+    byId: {
+      'gen1': (
+        model: 'NAI 4.5 Curated',
+        text: '',
+        ids: const [],
+        cards: const [],
+        folds: const [],
+      ),
+      'gen2': (
+        model: 'NAI 5.0 Full',
+        text: '',
+        ids: const [],
+        cards: const [],
+        folds: const [],
+      ),
+    },
+  );
+}
+
 void main() {
-  testWidgets('现有图库按日期筛选后只显示匹配作品，选全部可恢复', (tester) async {
+  testWidgets('全部相册提供角色/画师串分组及模型/日期筛选', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -22,7 +50,6 @@ void main() {
     final stores = AppStores.ephemeral();
     final bytes = File('assets/app_icon.png').readAsBytesSync();
     final now = DateTime.now();
-    final old = DateTime(now.year, now.month, now.day - 2);
     stores.gallery.initialResults = [
       ResultImage(
         id: 'gen2',
@@ -37,7 +64,9 @@ void main() {
         width: 64,
         height: 64,
         seed: 1,
-        createdAt: old.millisecondsSinceEpoch,
+        createdAt: now
+            .subtract(const Duration(days: 20))
+            .millisecondsSinceEpoch,
         bytes: bytes,
       ),
     ];
@@ -45,7 +74,10 @@ void main() {
       () => stores.prefs.write(key: 'hint_grid_longpress', value: '1'),
     );
     final container = ProviderContainer(
-      overrides: [appStoresProvider.overrideWithValue(stores)],
+      overrides: [
+        appStoresProvider.overrideWithValue(stores),
+        gallerySearchProvider.overrideWith(_FixedGallerySearch.new),
+      ],
     );
     addTearDown(container.dispose);
     await tester.pumpWidget(
@@ -64,81 +96,69 @@ void main() {
         ),
       ),
     );
+
     await tester.tap(find.text('历史'));
     await tester.pumpAndSettle();
-    expect(find.text('相册'), findsOneWidget);
-    expect(find.text('全部相册'), findsOneWidget);
-    expect(find.byKey(const ValueKey('gallery-date-filter')), findsNothing);
-    await tester.tap(find.text('全部相册'));
-    await tester.pumpAndSettle();
-    expect(find.byType(ResultThumb), findsNWidgets(2));
-    expect(
-      tester
-          .widgetList<ResultThumb>(find.byType(ResultThumb))
-          .map((thumb) => thumb.result.id),
-      ['gen2', 'gen1'],
-    );
-    expect(find.text('全部相册'), findsOneWidget);
-    expect(find.text('今天'), findsOneWidget);
-    expect(find.text('按时间'), findsOneWidget);
-    expect(tester.getTopLeft(find.text('按时间')).dx, closeTo(28, 1));
-
-    await tester.tap(find.byTooltip('回到相册'));
-    await tester.pumpAndSettle();
     expect(find.text('全部相册'), findsOneWidget);
     await tester.tap(find.text('全部相册'));
     await tester.pumpAndSettle();
-
-    await tester.tap(find.byKey(const ValueKey('gallery-date-filter')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('今天').last);
-    await tester.pumpAndSettle();
-    expect(find.byType(ResultThumb), findsOneWidget);
+    final visibleImageIds = tester
+        .widgetList<ResultThumb>(find.byType(ResultThumb))
+        .map((thumb) => thumb.result.id)
+        .toSet();
+    expect(visibleImageIds, containsAll(['gen1', 'gen2']));
+    final characterChip = find.byKey(const ValueKey('gallery-group-character'));
+    final artistChip = find.byKey(const ValueKey('gallery-group-style'));
+    expect(find.text('按角色'), findsOneWidget);
+    expect(find.text('按画师串'), findsOneWidget);
     expect(
-      container.read(uiPrefsProvider).dateFilter.kind,
-      GalleryDateKind.today,
+      tester.getTopLeft(characterChip).dx,
+      lessThan(tester.getTopLeft(artistChip).dx),
     );
-    expect(find.text('按时间'), findsOneWidget);
+    expect(find.text('模型'), findsOneWidget);
+    expect(find.text('日期'), findsOneWidget);
+    expect(find.byKey(const ValueKey('gallery-date-filter')), findsOneWidget);
+    expect(find.text('按时间'), findsNothing);
 
-    await tester.tap(find.byKey(const ValueKey('gallery-date-filter')));
+    await tester.tap(characterChip);
+    await tester.pumpAndSettle();
+    final selectedColor = tester.widget<Material>(characterChip).color;
+    expect(selectedColor, isNot(tester.widget<Material>(artistChip).color));
+    final regroupedImageIds = tester
+        .widgetList<ResultThumb>(find.byType(ResultThumb))
+        .map((thumb) => thumb.result.id)
+        .toSet();
+    expect(regroupedImageIds, containsAll(['gen1', 'gen2']));
+
+    await tester.tap(find.text('模型'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('NAI 4.5 Curated'));
+    await tester.pumpAndSettle();
+    var filteredImageIds = tester
+        .widgetList<ResultThumb>(find.byType(ResultThumb))
+        .map((thumb) => thumb.result.id)
+        .toSet();
+    expect(filteredImageIds, {'gen1'});
+
+    await tester.tap(find.text('NAI 4.5 Curated'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('全部'));
     await tester.pumpAndSettle();
-    expect(find.byType(ResultThumb), findsNWidgets(2));
-    expect(
-      container.read(uiPrefsProvider).dateFilter.kind,
-      GalleryDateKind.all,
-    );
-
     await tester.tap(find.byKey(const ValueKey('gallery-date-filter')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('日期范围'));
+    await tester.tap(find.text('近 7 天'));
     await tester.pumpAndSettle();
-    expect(find.byType(GalleryRangePicker), findsOneWidget);
-    await tester.tap(find.text('应用').last);
-    await tester.pumpAndSettle();
-    expect(find.byType(ResultThumb), findsOneWidget);
-    expect(
-      container.read(uiPrefsProvider).dateFilter.kind,
-      GalleryDateKind.range,
-    );
-
-    await tester.tap(find.byKey(const ValueKey('gallery-date-filter')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('重置'));
-    await tester.pumpAndSettle();
-    expect(find.byType(ResultThumb), findsNWidgets(2));
-    expect(find.text('日期'), findsOneWidget);
-    expect(
-      container.read(uiPrefsProvider).dateFilter.kind,
-      GalleryDateKind.all,
-    );
+    filteredImageIds = tester
+        .widgetList<ResultThumb>(find.byType(ResultThumb))
+        .map((thumb) => thumb.result.id)
+        .toSet();
+    expect(filteredImageIds, {'gen2'});
     await tester.tap(find.byTooltip('回到相册'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('日期筛选保留现有图库的分组设置', (tester) async {
+  testWidgets('相册首页保留新建、全部相册、收藏和回收站入口', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -164,23 +184,30 @@ void main() {
         ),
       ),
     );
+
     await tester.tap(find.text('历史'));
     await tester.pumpAndSettle();
+    expect(find.text('新建'), findsOneWidget);
+    expect(find.text('全部相册'), findsOneWidget);
+    expect(find.text('收藏'), findsOneWidget);
+    expect(find.text('回收站'), findsOneWidget);
+
     await tester.tap(find.text('全部相册'));
     await tester.pumpAndSettle();
-    expect(find.text('按时间'), findsOneWidget);
-    await tester.tap(find.text('按时间'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('按画风').last);
-    await tester.pumpAndSettle();
-    expect(find.text('按画风'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('gallery-date-filter')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('近 7 天'));
-    await tester.pumpAndSettle();
-    expect(find.text('按画风'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('gallery-group-character')),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey('gallery-group-style')), findsOneWidget);
+    expect(find.text('模型'), findsOneWidget);
+    expect(find.text('日期'), findsOneWidget);
+    expect(find.byKey(const ValueKey('gallery-date-filter')), findsOneWidget);
     await tester.tap(find.byTooltip('回到相册'));
     await tester.pumpAndSettle();
+    expect(find.text('新建'), findsOneWidget);
+    expect(find.text('全部相册'), findsOneWidget);
+    expect(find.text('收藏'), findsOneWidget);
+    expect(find.text('回收站'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -258,7 +285,10 @@ void main() {
       () => stores.prefs.write(key: 'hint_grid_longpress', value: '1'),
     );
     final container = ProviderContainer(
-      overrides: [appStoresProvider.overrideWithValue(stores)],
+      overrides: [
+        appStoresProvider.overrideWithValue(stores),
+        galleryStyleTagsProvider.overrideWith(_ScrollGalleryStyles.new),
+      ],
     );
     addTearDown(container.dispose);
     await tester.pumpWidget(
@@ -365,7 +395,10 @@ void main() {
       () => stores.prefs.write(key: 'hint_grid_longpress', value: '1'),
     );
     final container = ProviderContainer(
-      overrides: [appStoresProvider.overrideWithValue(stores)],
+      overrides: [
+        appStoresProvider.overrideWithValue(stores),
+        galleryStyleTagsProvider.overrideWith(_ScrollGalleryStyles.new),
+      ],
     );
     addTearDown(container.dispose);
     await tester.pumpWidget(

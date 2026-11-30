@@ -144,6 +144,43 @@ class AlbumsNotifier extends Notifier<AlbumsData> {
     return id;
   }
 
+  /// 生成图命中已保存的画师串 / 提示词条目时,按条目名取得相册。
+  /// 创建走 AlbumStore 的串行队列,并发批次也只会生成一本同名相册。
+  Future<String?> ensureAutomaticAlbum(String rawName) async {
+    var name = rawName.trim();
+    if (name.isEmpty) return null;
+    if (name.characters.length > 40) {
+      name = name.characters.take(40).toString();
+    }
+    if (name == allPhotosName ||
+        name == favoritesName ||
+        name == trashName) {
+      return null;
+    }
+    final store = ref.read(appStoresProvider).albums;
+    String? id;
+    await store.update((d) {
+      final existing = d.albums.where((a) => a.name == name).firstOrNull;
+      if (existing != null) {
+        id = existing.id;
+        return d;
+      }
+      id = store.newId();
+      return d.copyWith(
+        albums: [
+          GalleryAlbum(
+            id: id!,
+            name: name,
+            createdAt: DateTime.now().millisecondsSinceEpoch,
+          ),
+          ...d.albums,
+        ],
+      );
+    });
+    if (ref.mounted) state = store.data;
+    return id;
+  }
+
   Future<void> rename(String id, String name) async {
     if (id == favoritesId) {
       throw StateError(l10nNow.cantRenameFav(favoritesName));

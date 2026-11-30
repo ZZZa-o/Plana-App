@@ -593,7 +593,7 @@ void main() {
     expect(home, findsOneWidget);
     await close();
 
-    // 画布上的胶囊设的也一样;全部相册就进全部相册的时间列表。
+    // 画布上的胶囊设的也一样;全部相册就进全部相册的分组墙。
     await pickSave('all');
     await open();
     expect(photos('all'), findsOneWidget);

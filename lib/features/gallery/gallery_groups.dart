@@ -1,10 +1,9 @@
 /// 图库展开页的分组:把结果列表切成若干「堆」。
 ///
-/// 三个维度,归属各有各的出处,但都**全程离线**、不联网也不看登录态:
-///   - 按时间 —— 沿用 [galleryDayKey];
+/// 两个维度,归属各有各的出处,但都**全程离线**、不联网也不看登录态:
 ///   - 按角色 —— 灵感库的角色条目(自建的 + 收藏的 OC,见 [OcMatcher]),再并上离线词库
 ///     `assets/danbooru.tsv` 第 5 列标出的角色标签(见 [galleryCharTagsProvider]);
-///   - 按画风 —— 灵感库的画风条目(见 [StyleMatcher])。
+///   - 按画师串 —— 灵感库的画风条目(见 [StyleMatcher])。
 ///
 /// 灵感库条目先认**来源**:出图时记下的条目 id(从库里加的分区、角色卡)、启用的
 /// 角色卡名、草稿里的折叠组名(见 [GallerySearchMeta]),对上就算,不看图里的词
@@ -33,18 +32,14 @@ import 'gallery_search.dart';
 import 'models.dart';
 import '../../l10n/l10n.dart';
 
-/// 分组维度。存进 UiPrefs 的是 [name],加成员不会动到已存的值。
-enum GalleryGroupBy { day, character, style }
+/// 图库里可切换的两种分组维度。
+enum GalleryGroupBy { character, style }
 
 extension GalleryGroupByX on GalleryGroupBy {
   String get label => switch (this) {
-    GalleryGroupBy.day => l10nNow.groupByTime,
     GalleryGroupBy.character => l10nNow.groupByCharacter,
     GalleryGroupBy.style => l10nNow.groupByStyle,
   };
-
-  /// 时间是分段列表(和以前一样),归属类的是堆叠封面墙。
-  bool get stacked => this != GalleryGroupBy.day;
 }
 
 /// 一张图的一条归属:[key] 用于聚合(稳定,角色取词库正名),[label] 给人看。

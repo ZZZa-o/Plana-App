@@ -3340,13 +3340,10 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get groupByTime => '按时间';
-
-  @override
   String get groupByCharacter => '按角色';
 
   @override
-  String get groupByStyle => '按画风';
+  String get groupByStyle => '按画师串';
 
   @override
   String get ungrouped => '未归类';

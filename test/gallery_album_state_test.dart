@@ -11,6 +11,18 @@ import 'package:plana_app/features/gallery/albums/album_state.dart';
 import 'package:plana_app/features/gallery/gallery_state.dart';
 import 'package:plana_app/features/generate/gen_queue.dart';
 import 'package:plana_app/features/generate/generation_controller.dart';
+import 'package:plana_app/features/generate/models.dart';
+import 'package:plana_app/features/inspiration/tag_library.dart';
+import 'package:plana_app/features/inspiration/tag_models.dart';
+
+class _TestTagLibrary extends TagLibrary {
+  _TestTagLibrary(this.data);
+
+  final TagLibraryState data;
+
+  @override
+  Future<TagLibraryState> build() async => data;
+}
 
 final png = Uint8List.fromList([
   0x89,
@@ -91,7 +103,35 @@ void main() {
     root = await Directory.systemTemp.createTemp('plana_album_state_');
     stores = await AppStores.open(rootOverride: root);
     c = ProviderContainer(
-      overrides: [appStoresProvider.overrideWithValue(stores)],
+      overrides: [
+        appStoresProvider.overrideWithValue(stores),
+        tagLibraryProvider.overrideWith(
+          () => _TestTagLibrary(
+            const TagLibraryState(
+              entries: [
+                TagEntry(
+                  id: 'stored-artist',
+                  category: TagCategory.artist,
+                  name: '画师小林',
+                  positive: 'artist:someone',
+                ),
+                TagEntry(
+                  id: 'stored-prompt',
+                  category: TagCategory.promptAssets,
+                  name: '雨夜提示词',
+                  positive: 'rain, night',
+                ),
+                TagEntry(
+                  id: 'stored-character',
+                  category: TagCategory.character,
+                  name: '角色小夏',
+                  positive: 'natsuki',
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   });
   tearDown(() async {
@@ -109,6 +149,83 @@ void main() {
         await Future<void>.delayed(const Duration(milliseconds: 100));
       }
     }
+  });
+
+  test('已保存画师串/提示词自动进同名相册，手动未保存画师串仍走默认路径', () async {
+    final albums = c.read(albumsProvider.notifier);
+    final explicit = await albums.create('手动指定相册');
+    final gallery = c.read(galleryProvider.notifier);
+    final artistInput = GenerateState.initial().copyWith(
+      usedEntries: ['stored-artist'],
+    );
+    final artistImages = await Future.wait([
+      gallery.addResultToGallery(
+        bytes: png,
+        width: 1,
+        height: 1,
+        seed: 101,
+        target: GallerySaveTarget.album(explicit),
+        input: artistInput,
+      ),
+      gallery.addResultToGallery(
+        bytes: png,
+        width: 1,
+        height: 1,
+        seed: 102,
+        target: const GallerySaveTarget.all(),
+        input: artistInput,
+      ),
+    ]);
+    final artistFirst = artistImages[0];
+    final artistSecond = artistImages[1];
+    final promptImage = await gallery.addResultToGallery(
+      bytes: png,
+      width: 1,
+      height: 1,
+      seed: 103,
+      target: const GallerySaveTarget.all(),
+      input: GenerateState.initial().copyWith(
+        usedEntries: ['stored-prompt'],
+      ),
+    );
+    final characterImage = await gallery.addResultToGallery(
+      bytes: png,
+      width: 1,
+      height: 1,
+      seed: 104,
+      target: const GallerySaveTarget.all(),
+      input: GenerateState.initial().copyWith(
+        usedEntries: ['stored-character'],
+      ),
+    );
+    final manualArtist = await gallery.addResultToGallery(
+      bytes: png,
+      width: 1,
+      height: 1,
+      seed: 105,
+      target: const GallerySaveTarget.all(),
+      input: GenerateState.initial().copyWith(
+        prompt: 'artist:manual_only',
+      ),
+    );
+
+    final data = c.read(albumsProvider);
+    final artistAlbum = data.albums.singleWhere(
+      (a) => a.name == '画师小林',
+    );
+    final promptAlbum = data.albums.singleWhere(
+      (a) => a.name == '雨夜提示词',
+    );
+    expect(
+      data.ofImage(artistFirst.id),
+      containsAll([artistAlbum.id, explicit]),
+    );
+    expect(data.ofImage(artistSecond.id), contains(artistAlbum.id));
+    expect(data.ofImage(promptImage.id), contains(promptAlbum.id));
+    expect(data.ofImage(characterImage.id), isEmpty);
+    expect(data.ofImage(manualArtist.id), isEmpty);
+    expect(data.albums.where((a) => a.name == '画师小林'), hasLength(1));
+    expect(data.albums.any((a) => a.name == 'artist:manual_only'), isFalse);
   });
 
   for (final scoped in [false, true]) {

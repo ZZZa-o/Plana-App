@@ -3626,13 +3626,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get groupByTime => 'By Date';
-
-  @override
   String get groupByCharacter => 'By Character';
 
   @override
-  String get groupByStyle => 'By Style';
+  String get groupByStyle => 'By Artist String';
 
   @override
   String get ungrouped => 'Unsorted';

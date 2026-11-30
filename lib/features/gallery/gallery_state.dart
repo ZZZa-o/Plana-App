@@ -8,6 +8,9 @@ import '../../core/store/storage_settings.dart';
 import '../generate/models.dart' show GenerateState;
 import '../generate/generation_controller.dart' show genNoticeProvider;
 import '../generate/section_layout.dart' show withSectionLayout;
+import '../inspiration/tag_library.dart'
+    show TagLibraryState, tagLibraryProvider;
+import '../inspiration/tag_models.dart' show TagCategory;
 import 'albums/album_models.dart';
 import 'albums/album_state.dart';
 import 'gallery_dates.dart';
@@ -287,6 +290,7 @@ class GalleryNotifier extends Notifier<GalleryState> {
         ref.read(genNoticeProvider.notifier).show(l10nNow.savedAllAlbumFailed);
       }
     }
+    await _autoOrganizeStoredEntries(r.id, input);
     if (!ref.mounted || !state.results.any((e) => e.id == r.id)) return r;
     final inScope = ref
         .read(albumsProvider)
@@ -303,6 +307,49 @@ class GalleryNotifier extends Notifier<GalleryState> {
       ref.read(gallerySavedNoticeProvider.notifier).show(r.id, actual);
     }
     return r;
+  }
+
+  /// 仅按生成参数里保存的条目 ID 归档；手输的 artist:... 不会猜名建册。
+  Future<void> _autoOrganizeStoredEntries(
+    String imageId,
+    GenerateState? input,
+  ) async {
+    final used = input?.usedEntries.toSet() ?? const <String>{};
+    if (used.isEmpty) return;
+    late final TagLibraryState library;
+    try {
+      library = await ref.read(tagLibraryProvider.future);
+    } catch (_) {
+      return;
+    }
+    if (!ref.mounted || !state.results.any((r) => r.id == imageId)) return;
+    final entries = library.entries.where(
+      (e) =>
+          used.contains(e.id) &&
+          (e.category == TagCategory.artist ||
+              e.category == TagCategory.promptAssets),
+    );
+    if (entries.isEmpty) return;
+    final albums = ref.read(albumsProvider.notifier);
+    final targets = <String>{};
+    for (final entry in entries) {
+      try {
+        final id = await albums.ensureAutomaticAlbum(entry.name);
+        if (id != null) targets.add(id);
+      } catch (_) {
+        // 相册文件只读或写入失败时,成图仍留在原有默认/指定保存路径。
+      }
+    }
+    if (targets.isEmpty ||
+        !ref.mounted ||
+        !state.results.any((r) => r.id == imageId)) {
+      return;
+    }
+    try {
+      await albums.organize({imageId}, targets);
+    } catch (_) {
+      // 自动归档失败不能让已经成功入库的生成任务变成失败。
+    }
   }
 
   /// 存进手机相册成功后打标(缩略图角标 / 画布保存键据此显示已保存)。

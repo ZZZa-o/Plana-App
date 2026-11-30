@@ -51,11 +51,10 @@ import '../../../core/util/haptics.dart';
 import '../../../l10n/l10n.dart';
 
 /// 「›」展开:先显示相册封面墙。首个固定相册「全部相册」收纳所有作品；点开后
-/// 按时间分段浏览，仍可切成按角色 / 按画风堆叠(归属见 gallery_groups)。
-/// 可按模型/时间筛选、按提示词标签搜索(数据源 gallery_search 检索索引,
-/// 筛选条件全 AND 组合)。
+/// 默认按画师串展示分组封面墙,可切到按角色(归属见 gallery_groups)。
+/// 可按模型/时间筛选、按提示词标签搜索(数据源 gallery_search 检索索引,筛选条件全 AND 组合)。
 /// 点选一张即回填画布并关闭;长按弹出该张的导入 / 保存 / 删除菜单。
-/// 多选只从右上角「多选」进,段头可整段全选,底部批量保存相册 / 分享 /
+/// 多选只从右上角「多选」进,分组可整组全选,底部批量保存相册 / 分享 /
 /// 打包 ZIP / 批量删除 —— 批量操作只作用于当前可见集合。
 /// [trash]:直接打开回收站(图库空了、只剩回收站时的入口)。
 Future<void> showGalleryGrid(BuildContext context, {bool trash = false}) {
@@ -136,7 +135,7 @@ class _GridSheetRoute<T> extends ModalBottomSheetRoute<T> {
 /// 长按才是放大预览 + 导入/保存/删除那套,不说没人会去按。
 const _kGridHintKey = 'hint_grid_longpress';
 
-/// 记住上次关闭时所在的相册页面和「全部相册」按时间列表里的位置。
+/// 记住上次关闭时所在的相册页面和「全部相册」分组列表里的位置。
 /// 再次打开时直接画出对应页面和位置，避免先画顶部再跳到旧位置。
 bool _resumeAllAlbum = false;
 String? _resumeAlbumId;
@@ -200,8 +199,8 @@ class _GalleryGridSheetState extends ConsumerState<_GalleryGridSheet>
   late GalleryDateFilter _dateFilter = ref.read(uiPrefsProvider).dateFilter;
   late final Timer _dateTick;
 
-  // 分组维度:每进一本相册都从按时间起,只在这次浏览里换。
-  GalleryGroupBy _groupBy = GalleryGroupBy.day;
+  // 本次图库浏览在画师串与角色之间切换。
+  GalleryGroupBy _groupBy = GalleryGroupBy.style;
 
   // ---- 双指捏合改列数 ----
   //
@@ -656,7 +655,6 @@ class _GalleryGridSheetState extends ConsumerState<_GalleryGridSheet>
         _activeAlbumId = albumHome ? null : _pendingAlbumId;
         _pendingAlbumId = null;
         _openKey = null;
-        if (!albumHome) _groupBy = GalleryGroupBy.day;
       });
       return;
     }
@@ -687,16 +685,15 @@ class _GalleryGridSheetState extends ConsumerState<_GalleryGridSheet>
 
   /// 记下眼下停的位置。
   ///
-  /// 有搜索词或模型筛选时不记:那是筛过的列表,而这两样关弹层就清,下次打开对着的
-  /// 是没筛的列表,拿筛过的位置去落只会错位 —— 停在筛之前记的那一次上。进出堆的
-  /// 过场中也不记。
+  /// 有搜索词、模型或日期筛选时不记:那是筛过的列表,下次打开会面对未筛选或不同
+  /// 日期的列表,拿筛过的位置去落只会错位。进出堆的过场中也不记。
   void _remember() {
     if (_picking ||
         _albumHome ||
-        _groupBy != GalleryGroupBy.day ||
         _openKey != null ||
         _query.isNotEmpty ||
         _modelFilter != null ||
+        _dateFilter.active ||
         _open.isAnimating ||
         _held) {
       return;
@@ -777,9 +774,9 @@ class _GalleryGridSheetState extends ConsumerState<_GalleryGridSheet>
       _resumeAlbumId = _albumHome || _inTrash ? null : _activeAlbumId;
     }
     _remember();
-    _saveDone.dispose();
     WidgetsBinding.instance.removeObserver(this);
     _dateTick.cancel();
+    _saveDone.dispose();
     _edgeTicker?.dispose();
     _morph.dispose();
     _open.dispose();
@@ -813,7 +810,6 @@ class _GalleryGridSheetState extends ConsumerState<_GalleryGridSheet>
   }
 
   // ---- 筛选谓词(模型 × 时间 × 搜索,全 AND) ----
-
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && mounted && _dateFilter.active) {
@@ -849,7 +845,7 @@ class _GalleryGridSheetState extends ConsumerState<_GalleryGridSheet>
       _modelFilter,
       _dateFilter,
       allPhotosName,
-      // 相对日期筛选按分钟走,「今天 / 昨天」段头按天走
+      // 相对日期筛选按分钟走,日期分段按天走
       _dateFilter.active ? now.millisecondsSinceEpoch ~/ 60000 : 0,
       now.year * 10000 + now.month * 100 + now.day,
     ];
@@ -884,7 +880,7 @@ class _GalleryGridSheetState extends ConsumerState<_GalleryGridSheet>
     final visible = {for (final r in _picking ? results : filtered) r.id};
     // 回收站按删除那天分段,段头报还剩几天
     final deletedAt = {for (final t in state.trash) t.image.id: t.deletedAt};
-    final groups = !_albumHome && _groupBy.stacked
+    final groups = !_albumHome && !inTrash
         ? groupByTags(filtered, tags)
         : inTrash
         ? groupByDay(filtered, now, at: (r) => deletedAt[r.id] ?? 0)
@@ -919,7 +915,7 @@ class _GalleryGridSheetState extends ConsumerState<_GalleryGridSheet>
         : [
             if (open != null)
               for (final r in open.items) r.id
-            else if (!_groupBy.stacked)
+            else if (inTrash)
               for (final g in groups)
                 for (final r in g.items) r.id,
           ];
@@ -960,7 +956,7 @@ class _GalleryGridSheetState extends ConsumerState<_GalleryGridSheet>
     return meta != null && searchMatch(meta.text, terms);
   }
 
-  /// 单选弹层(模型/时间共用):选项 = (文案, 值, 计数);值用单元素 record
+  /// 单选弹层(模型):选项 = (文案, 值, 计数);值用单元素 record
   /// 包一层再 pop,可空的 T(全部=null)才与「取消」区分得开。
   Future<void> _pickFilter<T>({
     required String title,
@@ -1057,20 +1053,12 @@ class _GalleryGridSheetState extends ConsumerState<_GalleryGridSheet>
     setState(() => _dateFilter = filter);
   }
 
-  void _pickGroupBy() {
-    // 不带计数:算另外两个维度的归属要把它们的 provider 都拉起来,而用户只是
-    // 想换个分组。归不了的有多少,封面墙上那堆「未归类」自己会说。
-    _pickFilter<GalleryGroupBy>(
-      title: context.l10n.groupMode,
-      current: _groupBy,
-      options: [for (final v in GalleryGroupBy.values) (v.label, v, null)],
-      onPick: (v) {
-        setState(() {
-          _groupBy = v;
-          _openKey = null; // 换了维度,原来点开的那一堆不存在了
-        });
-      },
-    );
+  void _setGroupBy(GalleryGroupBy value) {
+    if (_groupBy == value) return;
+    setState(() {
+      _groupBy = value;
+      _openKey = null; // 换了维度,原来点开的那一堆不存在了
+    });
   }
 
   Widget _chip(
@@ -2610,13 +2598,12 @@ class _GalleryGridSheetState extends ConsumerState<_GalleryGridSheet>
     // 归属表只拉当前这个维度的 —— 另一个维度的 provider 不 watch 就不开算。
     // 还在算(冷启第一次点开)时先当空表:全落「未归类」,算完自然刷成正确的堆,
     // 不拿一个转圈把整页挡住。
-    final tags = switch (_albumHome ? GalleryGroupBy.day : _groupBy) {
-      GalleryGroupBy.character => ref.watch(galleryCharTagsProvider),
-      GalleryGroupBy.style => ref.watch(galleryStyleTagsProvider),
-      GalleryGroupBy.day => const AsyncValue<Map<String, List<GroupTag>>>.data(
-        {},
-      ),
-    };
+    final tags = _albumHome || _inTrash
+        ? const AsyncValue<Map<String, List<GroupTag>>>.data({})
+        : switch (_groupBy) {
+            GalleryGroupBy.character => ref.watch(galleryCharTagsProvider),
+            GalleryGroupBy.style => ref.watch(galleryStyleTagsProvider),
+          };
     // 只有从没算出过结果时才提示。增量重算(每出一张新图)也会 isLoading 一帧,
     // 那一下闪字纯属噪音 —— 旧结果还在,画面根本没变。
     final grouping = tags.isLoading && !tags.hasValue;
@@ -2932,24 +2919,29 @@ class _GalleryGridSheetState extends ConsumerState<_GalleryGridSheet>
                   ),
                 ),
               ),
-              // 分组 + 筛选 chips + 检索索引回填进度
+              // 分组、模型与日期筛选；搜索通过右上角放大镜打开。
               if (!_albumHome && !inTrash)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                   // Column 默认把按内容收缩的横向滚动视图居中；占满行宽后
-                  // chips 从左侧 16px 起排，长日期标签仍可横向滚动。
+                  // 四个选择项从左侧 16px 起排。
                   child: SizedBox(
                     width: double.infinity,
                     child: SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
                       child: Row(
                         children: [
-                          _chip(
-                            scheme,
-                            label: _groupBy.label,
-                            active: _groupBy != GalleryGroupBy.day,
-                            onTap: _pickGroupBy,
-                          ),
+                          for (final mode in GalleryGroupBy.values) ...[
+                            _chip(
+                              scheme,
+                              key: ValueKey('gallery-group-${mode.name}'),
+                              label: mode.label,
+                              active: _groupBy == mode,
+                              onTap: () => _setGroupBy(mode),
+                            ),
+                            if (mode != GalleryGroupBy.values.last)
+                              const SizedBox(width: 8),
+                          ],
                           const SizedBox(width: 8),
                           _chip(
                             scheme,
@@ -3068,9 +3060,9 @@ class _GalleryGridSheetState extends ConsumerState<_GalleryGridSheet>
                                         (_albumHome
                                             ? albums.length
                                             : open?.items.length ??
-                                                  (_groupBy.stacked
-                                                      ? groups.length
-                                                      : filtered.length)) <=
+                                                  (inTrash
+                                                      ? filtered.length
+                                                      : groups.length)) <=
                                         60,
                                     // 双指按住、以及换档过渡跑完之前都不滚 ——
                                     // 见 [_FrozenScrollPhysics]
@@ -3086,7 +3078,7 @@ class _GalleryGridSheetState extends ConsumerState<_GalleryGridSheet>
                                           open.items,
                                           state.selectedId,
                                         )
-                                      else if (_groupBy.stacked)
+                                      else if (!inTrash)
                                         _stackSliver(scheme, groups)
                                       else
                                         for (final g in groups) ...[

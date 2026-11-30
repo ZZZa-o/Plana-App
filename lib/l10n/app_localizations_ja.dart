@@ -3341,9 +3341,6 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get groupByTime => '按时间';
-
-  @override
   String get groupByCharacter => '按角色';
 
   @override

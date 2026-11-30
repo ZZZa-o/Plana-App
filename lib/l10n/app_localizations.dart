@@ -5944,12 +5944,6 @@ abstract class AppLocalizations {
   /// **'{year}年{month}月{day}日'**
   String dayYearMonthDay(int year, String month, int day);
 
-  /// No description provided for @groupByTime.
-  ///
-  /// In zh, this message translates to:
-  /// **'按时间'**
-  String get groupByTime;
-
   /// No description provided for @groupByCharacter.
   ///
   /// In zh, this message translates to:
@@ -5959,7 +5953,7 @@ abstract class AppLocalizations {
   /// No description provided for @groupByStyle.
   ///
   /// In zh, this message translates to:
-  /// **'按画风'**
+  /// **'按画师串'**
   String get groupByStyle;
 
   /// No description provided for @ungrouped.

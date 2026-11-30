@@ -1,4 +1,4 @@
-// 图库分组:按时间 / 按归属(角色、画风)分堆的纯函数 + 角色 / 画风两张命中表。
+// 图库分组:按角色 / 画师串归堆的纯函数与对应归属匹配器。
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plana_app/core/util/prompt_tokens.dart';
@@ -207,11 +207,9 @@ void main() {
               'year 2024, realistic',
         ),
       ]);
-      expect(
-        hit(m, 'wlop, ciloranko, best quality, year 2025, 1girl'),
-        ['写实'],
-        reason: '年份改了、质量词换了、realistic 删了,画师还是那两个',
-      );
+      expect(hit(m, 'wlop, ciloranko, best quality, year 2025, 1girl'), [
+        '写实',
+      ], reason: '年份改了、质量词换了、realistic 删了,画师还是那两个');
       expect(
         hit(
           m,
@@ -253,11 +251,9 @@ void main() {
       final three = style([
         entry(TagCategory.artist, '三人', 'wlop, ciloranko, rella'),
       ]);
-      expect(
-        hit(three, 'wlop, ciloranko, rella, ask', artists: {'ask'}),
-        ['三人'],
-        reason: '多一个画师照样算(四分之三)',
-      );
+      expect(hit(three, 'wlop, ciloranko, rella, ask', artists: {'ask'}), [
+        '三人',
+      ], reason: '多一个画师照样算(四分之三)');
     });
 
     test('别的条目里出现过的画师也算进图里的画师', () {
@@ -580,79 +576,70 @@ void main() {
     expect(keys(tags['a'] ?? const []), ['hakurei_reimu']);
   }, timeout: const Timeout(Duration(seconds: 60)));
 
-  test(
-    'provider 认索引里的来源:角色卡名、条目 id、折叠组名',
-    () async {
-      TestWidgetsFlutterBinding.ensureInitialized(); // 词库从 asset 读
-      GallerySearchMeta meta({
-        List<String> ids = const [],
-        List<String> cards = const [],
-        List<String> folds = const [],
-      }) => (
-        model: '',
-        text: normalizeSearchText('1girl, smile'),
-        ids: ids,
-        cards: cards,
-        folds: folds,
-      );
-      final c = ProviderContainer(
-        overrides: [
-          gallerySearchProvider.overrideWith(
-            () => _Search({
-              'card': meta(cards: ['小夜']),
-              'id': meta(ids: ['e_小夜', 'e_水彩']),
-              'fold': meta(folds: ['水彩']),
-              'none': meta(),
-            }),
-          ),
-          tagLibraryProvider.overrideWith(
-            () => _Library(const [
-              TagEntry(
-                id: 'e_小夜',
-                category: TagCategory.character,
-                name: '小夜',
-                positive:
-                    'blue hair, halo, feathered wings, star-shaped pupils',
-              ),
-              TagEntry(
-                id: 'e_水彩',
-                category: TagCategory.artist,
-                name: '水彩',
-                positive: 'wlop, ciloranko',
-              ),
-            ]),
-          ),
-          myPublicTagsProvider.overrideWith(_Mine.new),
-        ],
-      );
-      addTearDown(c.dispose);
-      await c.read(tagLibraryProvider.future);
-      await c.read(myPublicTagsProvider.future);
-      final chars = await c.read(galleryCharTagsProvider.future);
-      final styles = await c.read(galleryStyleTagsProvider.future);
-      expect(keys(chars['card'] ?? const []), ['小夜']);
-      expect(keys(chars['id'] ?? const []), ['小夜']);
-      expect(chars['fold'], isNull, reason: '「水彩」是画风条目');
-      expect(keys(styles['id'] ?? const []), ['水彩']);
-      expect(keys(styles['fold'] ?? const []), ['水彩']);
-      expect(styles['card'], isNull, reason: '角色卡名只认角色条目');
-      expect(chars['none'], isNull);
-      expect(styles['none'], isNull);
-    },
-    timeout: const Timeout(Duration(seconds: 60)),
-  );
+  test('provider 认索引里的来源:角色卡名、条目 id、折叠组名', () async {
+    TestWidgetsFlutterBinding.ensureInitialized(); // 词库从 asset 读
+    GallerySearchMeta meta({
+      List<String> ids = const [],
+      List<String> cards = const [],
+      List<String> folds = const [],
+    }) => (
+      model: '',
+      text: normalizeSearchText('1girl, smile'),
+      ids: ids,
+      cards: cards,
+      folds: folds,
+    );
+    final c = ProviderContainer(
+      overrides: [
+        gallerySearchProvider.overrideWith(
+          () => _Search({
+            'card': meta(cards: ['小夜']),
+            'id': meta(ids: ['e_小夜', 'e_水彩']),
+            'fold': meta(folds: ['水彩']),
+            'none': meta(),
+          }),
+        ),
+        tagLibraryProvider.overrideWith(
+          () => _Library(const [
+            TagEntry(
+              id: 'e_小夜',
+              category: TagCategory.character,
+              name: '小夜',
+              positive: 'blue hair, halo, feathered wings, star-shaped pupils',
+            ),
+            TagEntry(
+              id: 'e_水彩',
+              category: TagCategory.artist,
+              name: '水彩',
+              positive: 'wlop, ciloranko',
+            ),
+          ]),
+        ),
+        myPublicTagsProvider.overrideWith(_Mine.new),
+      ],
+    );
+    addTearDown(c.dispose);
+    await c.read(tagLibraryProvider.future);
+    await c.read(myPublicTagsProvider.future);
+    final chars = await c.read(galleryCharTagsProvider.future);
+    final styles = await c.read(galleryStyleTagsProvider.future);
+    expect(keys(chars['card'] ?? const []), ['小夜']);
+    expect(keys(chars['id'] ?? const []), ['小夜']);
+    expect(chars['fold'], isNull, reason: '「水彩」是画风条目');
+    expect(keys(styles['id'] ?? const []), ['水彩']);
+    expect(keys(styles['fold'] ?? const []), ['水彩']);
+    expect(styles['card'], isNull, reason: '角色卡名只认角色条目');
+    expect(chars['none'], isNull);
+    expect(styles['none'], isNull);
+  }, timeout: const Timeout(Duration(seconds: 60)));
 
-  test('GalleryGroupBy 的存档名稳定(UiPrefs 存的是 name)', () {
-    expect(GalleryGroupBy.day.name, 'day');
-    expect(GalleryGroupBy.character.name, 'character');
-    expect(GalleryGroupBy.style.name, 'style');
-    expect(GalleryGroupBy.day.label, '按时间');
+  test('图库分组只有按角色与按画师串两种', () {
+    expect(GalleryGroupBy.values.map((e) => e.name).toList(), [
+      'character',
+      'style',
+    ]);
     expect(GalleryGroupBy.character.label, '按角色');
-    expect(GalleryGroupBy.style.label, '按画风');
-    // 时间走分段列表,归属类的走堆叠封面墙
-    expect(GalleryGroupBy.day.stacked, isFalse);
-    expect(GalleryGroupBy.character.stacked, isTrue);
-    expect(GalleryGroupBy.style.stacked, isTrue);
+    expect(GalleryGroupBy.style.label, '按画师串');
   });
 }
 
