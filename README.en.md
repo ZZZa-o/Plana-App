@@ -133,12 +133,11 @@ This project stands on the following work.
 | [DanbooruSearchOnline](https://github.com/SuzumiyaAkizuki/DanbooruSearchOnline) · SuzumiyaAkizuki | Online Chinese tag search, translations and one-line descriptions for completion |
 | [quicktagcloud](https://novelai.quicktagcloud.com/) | All Codex data (entries / artist strings / collections / sample images). Read-only access; the data is not bundled, and this app neither modifies nor republishes Codex content. All content belongs to its original authors |
 | [@huggingface/tokenizers](https://github.com/huggingface/tokenizers) | Reference implementation for the T5 tokenizer port |
-| [nai5-prompting](https://github.com/Miint-Sunny/nai5-prompting) · Miint-Sunny | The comic section of the AI assistant presets (`assets/prompts/nai5.json`, bundled) (GPL-3.0) |
 | [anime_censor_detection](https://huggingface.co/deepghs/anime_censor_detection) · deepghs | Detection model for auto-censoring (`assets/models/censor_n.ort`, bundled), i.e. its `censor_detect_v1.0_n`; this project only converted and quantized it (MIT) |
 | [NovelAI](https://novelai.net/) · Anlatan | The image generation service itself |
 
 Copyright of third-party content belongs to the respective authors. The bundled parts (tag dictionary, T5 vocabulary,
-censor model, comic presets) are listed in [THIRD_PARTY_NOTICES.en.md](THIRD_PARTY_NOTICES.en.md); everything else is
+censor model) are listed in [THIRD_PARTY_NOTICES.en.md](THIRD_PARTY_NOTICES.en.md); everything else is
 only indexed or called at runtime.
 
 ### Open-source libraries

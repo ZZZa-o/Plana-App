@@ -15,7 +15,7 @@ typedef NoteBlock = ({NoteKind kind, String text, String marker, int indent});
 
 final _heading = RegExp(r'^(#{1,6})\s+(.*?)[\s#]*$');
 
-/// 整行只有一段粗体(`**AI 助手**`)—— 发版时拿它当分组小标题用。
+/// 整行只有一段粗体 —— 发版时拿它当分组小标题用。
 final _boldLine = RegExp(r'^\*\*([^*]+)\*\*[:：]?$');
 
 final _item = RegExp(r'^(\s*)([-*+]|\d+[.)])\s+(.*)$');

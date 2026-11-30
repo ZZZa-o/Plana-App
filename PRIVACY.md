@@ -13,7 +13,7 @@ Plana App(下称「本 App」)是 NovelAI 图像生成的第三方客户端。�
 ## 发往网络的数据
 
 - **NovelAI / 你填写的接口**:出图、取词等请求直接发往 NovelAI 官方或你自己设置的接口。
-- **Plana 服务(可选)**:只有在你绑定 Plana 账号后才会使用。你主动发起的云端备份(灵感库及其预览图、Vibe 库)会保存在 Plana 服务器及其使用的 Cloudflare R2 存储里;AI 助手经 Plana 模型通道发出的对话会转发给对应的模型服务;你发布到公共库的内容对其他用户公开。
+- **Plana 后端**:编辑器会把没有本地译文的标签文本发送到标签翻译接口;服务器会先查共享映射库,未命中时可能调用上游语言模型。返回的译文只在本机缓存,不会写回公共映射库。云端备份和公共库发布等账号功能,只有在你主动绑定并使用时才会传输对应内容。
 - **Google 云端硬盘(可选)**:见下节。
 
 ## Google 云端硬盘备份
@@ -38,7 +38,7 @@ Plana App ("the App") is an unofficial client for NovelAI image generation. This
 
 **On your device.** Generated images, prompts, the inspiration library, the Vibe library and settings are stored on your phone. Your NovelAI credentials or API key are stored only on your phone and are used only to call NovelAI (or an endpoint you configure yourself). The App contains no advertising, analytics or crash-reporting SDKs and does not collect device identifiers.
 
-**Over the network.** Generation requests go directly to NovelAI or to the endpoint you configure. The optional Plana service is used only after you link a Plana account: cloud backups you start (inspiration library with previews, Vibe library) are stored on the Plana server and its Cloudflare R2 storage; AI assistant messages sent through the Plana model channel are forwarded to the corresponding model provider; content you publish to the public library is visible to other users.
+**Over the network.** Generation requests go directly to NovelAI or to the endpoint you configure. The editor sends tag text without a local translation to Plana's tag-translation endpoint; the server checks its shared mapping database and may use an upstream language model for misses. Returned translations are cached on your device and are not written back to the public mapping database. Account features such as cloud backups and public-library publishing transfer their corresponding content only when you link an account and start using them.
 
 **Google Drive backup.** When you connect a Google account, the App requests only the `https://www.googleapis.com/auth/drive.appdata` scope, to read and write its own hidden backup data in your Google Drive. It cannot see, read or modify any other files in your Drive. Backups go directly from your phone to Google, not through the Plana server; access tokens are managed by Google Play services on your phone. Data obtained from Google APIs is used only for backup and restore, is never sold, used for advertising or transferred to third parties. The App's use and transfer of information received from Google APIs adheres to the [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), including the Limited Use requirements. You can disconnect at any time in the App or revoke access on your [Google Account permissions page](https://myaccount.google.com/permissions); to delete the backup data, go to Google Drive Settings → Manage apps → Plana App and delete its hidden app data.
 

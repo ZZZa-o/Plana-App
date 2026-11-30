@@ -95,5 +95,6 @@
   "importCfg": "プロンプトガイダンス",
   "importSampler": "サンプラー",
   "importScheduler": "ノイズ設定",
-  "importSeed": "シード値"
+  "importSeed": "シード値",
+  "tabImages": "画像"
 }

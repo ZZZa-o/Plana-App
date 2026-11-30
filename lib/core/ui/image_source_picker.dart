@@ -1,28 +1,30 @@
-/// 输入框左下角「带图」:先选从系统相册还是图库挑;图库那支见 [showGalleryPicker]。
+/// 图片来源选择(系统相册或应用图库);图库选择器见 [showGalleryPicker]。
 library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/store/app_stores.dart';
-import '../../../core/theme/app_theme.dart';
-import '../../../core/util/image_pick.dart';
-import '../../gallery/gallery_state.dart' show galleryProvider;
-import '../../gallery/widgets/gallery_grid_sheet.dart' show showGalleryPicker;
-import '../../generate/widgets/common.dart' show dropFocusSoon, hintSnack;
-import '../../../l10n/l10n.dart';
+import '../store/app_stores.dart';
+import '../theme/app_theme.dart';
+import '../util/image_pick.dart';
+import '../../features/gallery/gallery_state.dart' show galleryProvider;
+import '../../features/gallery/widgets/gallery_grid_sheet.dart'
+    show showGalleryPicker;
+import '../../features/generate/widgets/common.dart'
+    show dropFocusSoon, hintSnack;
+import '../../l10n/l10n.dart';
 
-enum AttachSource { photos, gallery }
+enum ImageSourceChoice { systemAlbum, gallery }
 
-/// 从哪儿挑(居中弹窗);关掉是 null。[title] 缺省为「带图」。
-Future<AttachSource?> showAttachSourceDialog(
+/// 从哪儿挑(居中弹窗);关掉是 null。[title] 缺省为「选择图片」。
+Future<ImageSourceChoice?> showImageSourceDialog(
   BuildContext context, {
   String? title,
 }) async {
-  final picked = await showDialog<AttachSource>(
+  final picked = await showDialog<ImageSourceChoice>(
     context: context,
     builder: (context) {
-      Widget row(AttachSource s, IconData icon, String label) => ListTile(
+      Widget row(ImageSourceChoice s, IconData icon, String label) => ListTile(
         onTap: () => Navigator.pop(context, s),
         leading: Icon(icon, size: 21, color: context.scheme.primary),
         title: Text(
@@ -31,18 +33,18 @@ Future<AttachSource?> showAttachSourceDialog(
         ),
       );
       return AlertDialog(
-        title: Text(title ?? context.l10n.attachImage),
+        title: Text(title ?? context.l10n.selectImage),
         contentPadding: const EdgeInsets.fromLTRB(8, 12, 8, 0),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             row(
-              AttachSource.photos,
+              ImageSourceChoice.systemAlbum,
               Icons.phone_android_outlined,
               context.l10n.systemAlbum,
             ),
             row(
-              AttachSource.gallery,
+              ImageSourceChoice.gallery,
               Icons.photo_library_outlined,
               context.l10n.gallery,
             ),
@@ -62,7 +64,7 @@ Future<AttachSource?> showAttachSourceDialog(
 }
 
 /// 从图库挑最多 [max] 张,按点选顺序读出原图;图库空着说一句,关掉是空的。
-Future<List<PickedImage>> pickGalleryImages(
+Future<List<PickedImage>> pickImagesFromGallery(
   BuildContext context,
   WidgetRef ref, {
   required int max,

@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/store/app_stores.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/util/haptics.dart';
-import '../../assistant/prompt_diff.dart' show diffPrompt;
+import '../../../core/util/prompt_diff.dart' show diffPrompt;
 import '../../gallery/gallery_state.dart' show galleryThumbProvider;
 import '../canvas_history.dart';
 import '../canvas_state.dart';

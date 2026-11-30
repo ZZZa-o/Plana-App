@@ -73,20 +73,6 @@ class AppearancePage extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 16),
-          SettingsLabel(context.l10n.bottomNav),
-          SettingsCard(
-            children: [
-              _SwitchRow(
-                icon: Icons.auto_awesome,
-                title: context.l10n.showAssistant,
-                subtitle: context.l10n.showAssistantSub,
-                value: ts.showAssistant,
-                onChanged: (v) =>
-                    notifier.patch((x) => x.copyWith(showAssistant: v)),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
           SettingsLabel(context.l10n.createPage),
           SettingsCard(
             children: [
@@ -214,19 +200,16 @@ class _SwitchRow extends StatelessWidget {
     required this.title,
     required this.value,
     required this.onChanged,
-    this.subtitle,
   });
 
   final IconData icon;
   final String title;
-  final String? subtitle;
   final bool value;
   final ValueChanged<bool> onChanged;
 
   @override
   Widget build(BuildContext context) {
     final scheme = context.scheme;
-    final sub = subtitle;
     return InkWell(
       onTap: () => onChanged(!value),
       child: Padding(
@@ -245,16 +228,6 @@ class _SwitchRow extends StatelessWidget {
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  if (sub != null) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      sub,
-                      style: context.texts.labelSmall!.copyWith(
-                        color: scheme.outline,
-                        height: 1.5,
-                      ),
-                    ),
-                  ],
                 ],
               ),
             ),

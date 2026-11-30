@@ -7,7 +7,7 @@ import '../../core/theme/app_skin.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/editor_theme.dart';
 import '../../core/util/image_pick.dart';
-import '../assistant/widgets/attach_pick.dart';
+import '../../core/ui/image_source_picker.dart';
 import '../import/image_metadata.dart';
 import '../../l10n/l10n.dart';
 import 'metadata_diff.dart';
@@ -36,13 +36,13 @@ class _MetadataCompareViewState extends ConsumerState<MetadataCompareView> {
 
   /// 点哪格先填哪格;一次挑了两张,第二张填另一格。
   Future<void> _pick(int slot) async {
-    final source = await showAttachSourceDialog(
+    final source = await showImageSourceDialog(
       context,
       title: context.l10n.selectImage,
     );
     if (source == null || !mounted) return;
-    final picked = source == AttachSource.gallery
-        ? await pickGalleryImages(context, ref, max: 2)
+    final picked = source == ImageSourceChoice.gallery
+        ? await pickImagesFromGallery(context, ref, max: 2)
         : await pickImageFiles(context);
     if (picked.isEmpty || !mounted) return;
     setState(() => _loading = true);

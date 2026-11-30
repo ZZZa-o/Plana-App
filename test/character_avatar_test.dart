@@ -7,7 +7,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:plana_app/core/store/app_stores.dart';
-import 'package:plana_app/features/assistant/domain/conversation.dart';
 import 'package:plana_app/features/generate/generate_state.dart';
 import 'package:plana_app/features/generate/models.dart';
 import 'package:plana_app/features/generate/state_codec.dart';
@@ -44,16 +43,6 @@ void main() {
       [for (final c in back.characters) c.avatar],
       ['https://example.com/miku.png', null],
     );
-  });
-
-  test('AI 写回的撤销快照往返保留头像', () {
-    const snap = PromptSnapshot(
-      characters: [
-        CharacterPrompt(id: 'a', name: '初音', avatar: '/data/previews/a.png'),
-      ],
-    );
-    final back = PromptSnapshot.fromJson(snap.toJson());
-    expect(back.characters.single.avatar, '/data/previews/a.png');
   });
 
   test('从库里追加:带上头像和条目 id,名字取条目名', () {

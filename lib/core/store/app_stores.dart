@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
-import '../../features/assistant/application/session_repository.dart';
 import '../../features/editor/data/trans_cache_store.dart';
 import '../../features/gallery/gallery_store.dart';
 import '../../features/gallery/albums/album_store.dart';
@@ -25,7 +24,6 @@ class AppStores {
     this.workspace,
     this.gallery,
     this.ledger,
-    this.assistant,
     this.prefs,
     this.albums,
     this.history,
@@ -44,9 +42,6 @@ class AppStores {
   /// 画布历史,见 [CanvasHistoryStore]。
   final CanvasHistoryStore history;
 
-  /// AI 助手的对话存档,见 [SessionRepository]。
-  final SessionRepository assistant;
-
   /// 非机密设置(主题/生成参数/编辑器…),见 [PrefsStore]。
   final PrefsStore prefs;
 
@@ -64,7 +59,6 @@ class AppStores {
       workspace,
       GalleryStore(blobs, root),
       KeyLedgerStore(root),
-      SessionRepository(blobs, root),
       PrefsStore.emptyForTest(root),
       AlbumStore(root),
       CanvasHistoryStore(workspace, root),
@@ -93,7 +87,6 @@ class AppStores {
     final gallery = GalleryStore(blobs, root);
     final albums = AlbumStore(root);
     final ledger = KeyLedgerStore(root);
-    final assistant = SessionRepository(blobs, root);
     final transCache = TransCacheStore(root);
     try {
       await blobs.ensureReady();
@@ -111,7 +104,6 @@ class AppStores {
         ),
       ),
       ledger.load(),
-      assistant.load(),
       transCache.load(),
     ]);
     return AppStores._(
@@ -119,7 +111,6 @@ class AppStores {
       workspace,
       gallery,
       ledger,
-      assistant,
       prefs,
       albums,
       CanvasHistoryStore(workspace, root),
@@ -133,7 +124,6 @@ class AppStores {
     workspace.flush();
     gallery.flushIndex();
     ledger.flush();
-    assistant.flush();
     transCache.flush();
   }
 
@@ -154,8 +144,6 @@ class AppStores {
         final live = <String>{
           ...await workspace.liveRefs(),
           ...await gallery.liveRefs(),
-          // 漏了这行 = AI 助手里用户带的图在启动第 6 秒被 GC 掉
-          ...await assistant.liveRefs(),
           ...await history.liveRefs(),
         };
         await blobs.gc(live);

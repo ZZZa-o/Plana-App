@@ -46,8 +46,6 @@ dependencies:
   animations: ^2.2.0
   flutter_secure_storage: ^10.3.1
   http: ^1.6.0
-  # 自定义接口改图走 multipart,图片段要标 Content-Type
-  http_parser: ^4.1.2
   archive: ^4.0.9
   msgpack_dart: ^1.0.1
   file_picker: ^10.1.0
@@ -64,8 +62,6 @@ dependencies:
   material_color_utilities: ^0.13.0
   unorm_dart: ^0.3.2
   share_plus: ^12.0.2
-  # AI 助手规则文件的导入导出。写法与服务端预设 yaml 一致,两边的段能直接互相复制。
-  yaml: ^3.1.3
   flutter_onnxruntime: ^1.8.4
   material_symbols_icons: ^4.2960.0
   google_sign_in: ^7.2.0
@@ -125,16 +121,6 @@ flutter:
     # 离线词库索引,由 assets/danbooru.tsv 生成(dart run tool/build_tag_index.dart);
     # TSV 本身不进包。Android 端不压缩存,见 android/app/build.gradle.kts。
     - assets/danbooru.tagidx
-    # AI 助手的默认规则主体(Nyako,按段存,带条件段标记),是默认规则的唯一来源。
-    # 见 lib/features/assistant/presets/default_rules.dart。
-    - assets/prompts/nai45.json
-    - assets/prompts/nai5.json
-    # AI 助手发给模型的固定文字:工具调用约定(tool_layer)、出图代码块格式(output_format)、
-    # 零碎文字(texts.yaml)、各工具的说明(tools/)。见 lib/features/assistant/runtime/prompt_assets.dart。
-    - assets/prompts/tool_layer.md
-    - assets/prompts/output_format.md
-    - assets/prompts/texts.yaml
-    - assets/prompts/tools/
     # 关于页那颗图标(77 KB)。**不是** icons/app_icon.png —— 那张是给
     # flutter_launcher_icons 用的 1024² 原图,不进包。这张是按自适应图标
     # 的真实几何(背景色 + inset 16% 前景 + 裁到中心 72dp)预合成好的

@@ -267,7 +267,7 @@ class CompletionBar extends StatelessWidget {
   /// 查询进行中(结果尚未到)
   final bool loading;
 
-  /// 「翻译为英文」LLM 在途:整条切「翻译中…」行(结果行藏起,防重复点)
+  /// 「翻译为英文」进行中:整条切「翻译中…」行(结果行藏起,防重复点)
   final bool translating;
 
   final void Function(Suggestion) onPick;
@@ -437,7 +437,7 @@ class CompletionBar extends StatelessWidget {
   /// 横向态没有分节标题,光靠图标不好认;角色带作品来源;其余用译文。
   ///
   /// 译文走 [transOf] 而非 `s.trans`:D 站来的行自带译名只有 wiki 那一路,
-  /// 反查缓存(离线词库 / 共享翻译库 / LLM 回填)里的得现查。
+  /// 反查缓存(离线词库 / 共享翻译库)里的得现查。
   String? _subtitle(Suggestion s) {
     switch (s.kind) {
       case SuggestionKind.oc:

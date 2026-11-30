@@ -34,14 +34,13 @@ this file is the notice shipped with the package and only covers what actually g
 
 ## Bundled data files
 
-`assets/` contains four pieces of data **not created by this project**, distributed with the APK:
+`assets/` contains three pieces of data **not created by this project**, distributed with the APK:
 
 | File | Source | License |
 |---|---|---|
 | `danbooru.tsv` | Tag list, popularity, categories and Chinese translations from `assets/danbooru_tags_full_zh.csv` in [zhulinyv/Auto-NovelAI-Refactor](https://github.com/zhulinyv/Auto-NovelAI-Refactor); a small number of old tags no longer in upstream carry over from its earlier `danbooru_e621_merged_with_zh.csv`. Tag taxonomy and aliases belong to [Danbooru](https://danbooru.donmai.us/) | The upstream project is **GPL-3.0**, the same license as this project, so redistribution is compliant |
 | `t5_tokenizer.json` | NovelAI's T5 tokenizer vocabulary, copied byte for byte | Copyright Anlatan; used only for token counting |
 | `models/censor_n.ort` | Detection model for auto-censoring, `censor_detect_v1.0_n` from [deepghs/anime_censor_detection](https://huggingface.co/deepghs/anime_censor_detection). This project only converted and quantized it (static export → dynamic int8 → ORT format); **the weights were not retrained** | **MIT** (weights repository). See also the note on YOLOv8 below |
-| The `comic_composition` / `mode_comic` sections of `prompts/nai5.json` | The comic section of the AI assistant presets, from [Miint-Sunny/nai5-prompting](https://github.com/Miint-Sunny/nai5-prompting) | The upstream project is **GPL-3.0**, the same license as this project, so redistribution is compliant |
 
 Codex (quicktagcloud) data is **not bundled**; it is fetched read-only at runtime, so it is not listed here.
 

@@ -153,7 +153,6 @@ void main() {
       'nai_access_token',
       'nai_access_keys',
       'bot_session',
-      'assistant_endpoints',
     ]) {
       expect(PrefsStore.migrateKeys, isNot(contains(k)));
     }

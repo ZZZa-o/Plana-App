@@ -35,7 +35,7 @@ class PromptChips extends ConsumerStatefulWidget {
   final String? Function(String name)? preferredTrans;
 
   /// [preferredTrans] 那层还在路上:缺译名的芯片先画加载态,也先不问后端 ——
-  /// 表一到多半就有了,别白打一轮 LLM。
+  /// 已有的译名立即显示,缺少的继续等待翻译服务返回。
   final bool preferredTransLoading;
 
   @override

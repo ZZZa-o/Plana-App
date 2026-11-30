@@ -2911,14 +2911,6 @@ class BackendClient {
     );
     return (ok: j['ok'] == true, message: j['message']?.toString() ?? '');
   }
-
-  /// AI 助手可选的 LLM 渠道 + 服务端当前默认(`MODEL_CHOICES` 原样下发)。
-  /// 公开端点,不带会话 —— 它只是一张展示用的表,没有用户数据。
-  Future<Map<String, dynamic>> agentModels() => _getJson('/agent/models');
-
-  /// AI 助手「生成图片」能用的后端出图渠道。带会话时每条附所在额度池的剩余次数。
-  Future<Map<String, dynamic>> agentImageChannels(String sessionId) =>
-      _getJson('/agent/image/channels', sessionId.isEmpty ? null : sessionId);
 }
 
 /// 用当前后端基址构造 client(基址变更自动重建)。

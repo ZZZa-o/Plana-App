@@ -16,9 +16,6 @@ import '../../core/store/app_stores.dart';
 import '../../core/store/prefs_store.dart';
 import '../../core/theme/app_skin.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/theme/theme_settings.dart';
-import '../assistant/assistant_page.dart';
-import '../assistant/application/assistant_controller.dart';
 import '../gallery/gallery_page.dart';
 import '../gallery/gallery_state.dart';
 import '../gallery/albums/album_models.dart';
@@ -33,11 +30,12 @@ import '../inpaint/inpaint_overlay.dart' show inpaintSessionProvider;
 import '../profile/profile_page.dart';
 import '../update/update_service.dart';
 import '../update/update_sheet.dart' show showUpdateSheet;
+import 'image_placeholder_page.dart';
 import 'float_theme_intro.dart';
 import 'shell_state.dart';
 import '../../l10n/l10n.dart';
 
-/// 全局骨架:5 tab 底部导航(AI 那格可藏)+ PageView 切页。
+/// 全局骨架:5 tab 底部导航 + PageView 切页。
 ///
 /// **横滑翻 tab 已关掉**(physics 恒为 NeverScrollable),切页只认底部导航点按与
 /// 程序跳转(生成完跳图库、缺 token 跳我的)。PageView 留着只为那段横向推移动画。
@@ -59,7 +57,7 @@ class _AppShellState extends ConsumerState<AppShell> {
   static const _pages = [
     GeneratePage(),
     GalleryPage(),
-    AssistantPage(),
+    ImagePlaceholderPage(),
     InspirationPage(),
     ProfilePage(),
   ];
@@ -80,8 +78,7 @@ class _AppShellState extends ConsumerState<AppShell> {
     ref.listenManual(authModeProvider, (_, _) => _syncBotSocket());
     ref.listenManual(botSessionProvider, (_, _) => _syncBotSocket());
     ref.listenManual(backendBaseProvider, (_, _) => _syncBotSocket());
-    final naiStatus = ref.read(naiStatusProvider.notifier)
-      ..setForeground(true);
+    final naiStatus = ref.read(naiStatusProvider.notifier)..setForeground(true);
     _life = AppLifecycleListener(
       onResume: () {
         BotSocket.instance.setForeground(true);
@@ -225,36 +222,16 @@ class _AppShellState extends ConsumerState<AppShell> {
     super.dispose();
   }
 
-  /// 切到创作页的一刻:把「AI 页导入过、还没来看」的角标熄掉。
-  ///
-  /// **不再在这儿弹回执**:导入本身就是用户在结果卡上点的,当场已经弹过一次
-  /// 「已写入创作页」,路过再弹一条是重复。撤销的入口长期留在那张卡上。
-  void _onEnterCreate() => ref.read(assistantProvider.notifier).markSeen();
-
   @override
   Widget build(BuildContext context) {
     final index = ref.watch(shellIndexProvider);
-    // 底栏可以藏掉「AI」那一格(外观设置里)。**页面列表不跟着变**:
-    // PageView 五页照旧,跨页跳转用的还是 kTab* 那几个逻辑下标,
-    // 只在画底栏和读回点击时做一次映射 —— 把下标也跟着挪的话,
-    // 「生成完跳图库」「缺 token 跳我的」这些调用点全得判一遍开关。
-    final showAi = ref.watch(
-      themeSettingsProvider.select((t) => t.showAssistant),
-    );
-    final tabs = [
+    final tabs = const [
       kTabCreate,
       kTabGallery,
-      if (showAi) kTabAssistant,
+      kTabImage,
       kTabInspiration,
       kTabProfile,
     ];
-    // 正停在 AI 页时被关掉(例如从别处恢复的状态):退回创作页,
-    // 否则 selectedIndex 会拿到 -1。
-    if (!showAi && index == kTabAssistant) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) ref.read(shellIndexProvider.notifier).select(kTabCreate);
-      });
-    }
 
     // 索引变化(导航点按 / 生成后跳图库)→ 滑到对应页。
     ref.listen<int>(shellIndexProvider, (prev, next) {
@@ -347,17 +324,14 @@ class _AppShellState extends ConsumerState<AppShell> {
           // 只让程序 animateToPage 驱动;用户横滑一律不吃
           physics: const NeverScrollableScrollPhysics(),
           // **不接 onPageChanged**:页面只会跟着索引走,而 animateToPage 途经的
-          // 每一页都会上报一次。写回索引的话,创作 → 灵感会在半路把索引拨成 AI 页
-          // —— 没做过引导的弹出引导;底栏藏了 AI 的,被上面那段拽回创作页。
+          // 每一页都会上报一次。写回索引的话,创作 → 灵感会在半路把索引拨成图片页。
           children: _pages,
         ),
       ),
       bottomNavigationBar: _NavDock(
-        // 创作页的吸底栏、图库的胶片条、AI 页的输入区自带顶边,和底栏连成一块
+        // 创作页的吸底栏、图库的胶片条和图片占位页与底栏连成一块
         plain:
-            index == kTabCreate ||
-            index == kTabGallery ||
-            index == kTabAssistant,
+            index == kTabCreate || index == kTabGallery || index == kTabImage,
         child: NavigationBar(
           selectedIndex: tabs.indexOf(index).clamp(0, tabs.length - 1),
           // 重绘编辑中也允许点按切页(图库页 keep-alive,回来面板还在);
@@ -365,23 +339,10 @@ class _AppShellState extends ConsumerState<AppShell> {
           onDestinationSelected: (i) {
             final tab = tabs[i];
             ref.read(shellIndexProvider.notifier).select(tab);
-            if (tab == kTabCreate) _onEnterCreate();
           },
           destinations: [
             NavigationDestination(
-              // 用户在 AI 页点过「导入」、但还没切过来看时点亮。
-              // 独立 tab 没有「改动就在眼皮底下」的同屏感,这颗点是全部的补偿 ——
-              // 它只负责说「那边有东西变了」,改了什么去看提示词卡。
-              icon: Badge(
-                isLabelVisible: ref.watch(
-                  assistantProvider.select((s) => s.changedUnseen),
-                ),
-                smallSize: 8,
-                child: const _NavIcon(
-                  Icons.draw_outlined,
-                  Symbols.draw_rounded,
-                ),
-              ),
+              icon: const _NavIcon(Icons.draw_outlined, Symbols.draw_rounded),
               selectedIcon: const _NavIcon(
                 Icons.draw,
                 Symbols.draw_rounded,
@@ -401,19 +362,11 @@ class _AppShellState extends ConsumerState<AppShell> {
               ),
               label: context.l10n.gallery,
             ),
-            if (showAi)
-              const NavigationDestination(
-                icon: _NavIcon(
-                  Icons.auto_awesome_outlined,
-                  Symbols.auto_awesome_rounded,
-                ),
-                selectedIcon: _NavIcon(
-                  Icons.auto_awesome,
-                  Symbols.auto_awesome_rounded,
-                  selected: true,
-                ),
-                label: 'AI',
-              ),
+            NavigationDestination(
+              icon: const Icon(Icons.image_outlined),
+              selectedIcon: const Icon(Icons.image),
+              label: context.l10n.tabImages,
+            ),
             NavigationDestination(
               icon: const _NavIcon(
                 Icons.lightbulb_outline,
@@ -427,7 +380,10 @@ class _AppShellState extends ConsumerState<AppShell> {
               label: context.l10n.tabInspiration,
             ),
             NavigationDestination(
-              icon: const _NavIcon(Icons.person_outline, Symbols.person_rounded),
+              icon: const _NavIcon(
+                Icons.person_outline,
+                Symbols.person_rounded,
+              ),
               selectedIcon: const _NavIcon(
                 Icons.person,
                 Symbols.person_rounded,

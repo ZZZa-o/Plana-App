@@ -67,7 +67,6 @@ class ThemeSettings {
     this.mode = ThemeMode.light,
     this.seedKey = kDefaultSeedKey,
     this.haptics = true,
-    this.showAssistant = true,
     this.compactCharCards = false,
     this.systemPicker,
     this.language = '',
@@ -78,13 +77,6 @@ class ThemeSettings {
 
   /// 关掉后 app 内所有振动静默(实际拦在 [Haptics])。
   final bool haptics;
-
-  /// 底栏显不显示「AI」那一格。关掉只是**藏起入口**,助手本身照旧 ——
-  /// 已经导入过的改动、归档的会话都不受影响,开回来还在。
-  ///
-  /// 放在主题设置里是因为它和深浅模式一样要在 ProviderScope 建立之前就读到
-  /// (底栏首帧就得知道画几格),而这份是全 app 唯一一个同步加载的偏好。
-  final bool showAssistant;
 
   /// 创作页角色卡去掉头像预览,只留名称、位置与提示词。
   final bool compactCharCards;
@@ -113,7 +105,6 @@ class ThemeSettings {
     ThemeMode? mode,
     String? seedKey,
     bool? haptics,
-    bool? showAssistant,
     bool? compactCharCards,
     bool? systemPicker,
     String? language,
@@ -121,7 +112,6 @@ class ThemeSettings {
     mode: mode ?? this.mode,
     seedKey: seedKey ?? this.seedKey,
     haptics: haptics ?? this.haptics,
-    showAssistant: showAssistant ?? this.showAssistant,
     compactCharCards: compactCharCards ?? this.compactCharCards,
     systemPicker: systemPicker ?? this.systemPicker,
     language: language ?? this.language,
@@ -132,7 +122,6 @@ class ThemeSettings {
     mode: ThemeMode.values.asNameMap()[j['mode']] ?? ThemeMode.light,
     seedKey: _seedKeyOf(j['seed']),
     haptics: j['haptics'] != false,
-    showAssistant: j['showAssistant'] != false,
     compactCharCards: j['compactCharCards'] == true,
     systemPicker: switch (j['systemPicker']) {
       final bool v => v,
@@ -149,7 +138,6 @@ class ThemeSettings {
     'mode': mode.name,
     'seed': seedKey,
     'haptics': haptics,
-    'showAssistant': showAssistant,
     'compactCharCards': compactCharCards,
     'systemPicker': ?systemPicker,
     if (language.isNotEmpty) 'language': language,
@@ -161,7 +149,6 @@ class ThemeSettings {
       other.mode == mode &&
       other.seedKey == seedKey &&
       other.haptics == haptics &&
-      other.showAssistant == showAssistant &&
       other.compactCharCards == compactCharCards &&
       other.systemPicker == systemPicker &&
       other.language == language;
@@ -171,7 +158,6 @@ class ThemeSettings {
     mode,
     seedKey,
     haptics,
-    showAssistant,
     compactCharCards,
     systemPicker,
     language,

@@ -146,7 +146,6 @@ class _StoragePageState extends ConsumerState<StoragePage> {
     final live = <String>{
       ...await stores.workspace.liveRefs(),
       ...await stores.gallery.liveRefs(),
-      ...await stores.assistant.liveRefs(),
       ...await stores.history.liveRefs(),
     };
     await stores.blobs.gc(live, minAge: const Duration(minutes: 5));
