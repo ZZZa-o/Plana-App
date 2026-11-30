@@ -16,10 +16,22 @@ import '../../l10n/l10n.dart';
 import 'prompt_asset_data.dart';
 
 class PromptAssetEditorPage extends ConsumerStatefulWidget {
-  const PromptAssetEditorPage({super.key, required this.category, this.entry});
+  const PromptAssetEditorPage({
+    super.key,
+    required this.category,
+    this.entry,
+    this.initialName,
+    this.initialPositive,
+    this.initialNegative,
+    this.initialPreviewBytes,
+  });
 
   final TagCategory category;
   final TagEntry? entry;
+  final String? initialName;
+  final String? initialPositive;
+  final String? initialNegative;
+  final Uint8List? initialPreviewBytes;
 
   @override
   ConsumerState<PromptAssetEditorPage> createState() =>
@@ -38,7 +50,7 @@ class _PromptAssetEditorPageState extends ConsumerState<PromptAssetEditorPage> {
   static const _previewAspectRatio = 16 / 9;
 
   late final TextEditingController _name = TextEditingController(
-    text: widget.entry?.name ?? '',
+    text: widget.entry?.name ?? widget.initialName ?? '',
   );
   late final TextEditingController _author = TextEditingController(
     text: PromptAssetMeta.fromEntry(widget.entry).author,
@@ -48,10 +60,10 @@ class _PromptAssetEditorPageState extends ConsumerState<PromptAssetEditorPage> {
     text: PromptAssetMeta.fromEntry(widget.entry).source,
   );
   late final TextEditingController _positive = TextEditingController(
-    text: widget.entry?.positive ?? '',
+    text: widget.entry?.positive ?? widget.initialPositive ?? '',
   );
   late final TextEditingController _negative = TextEditingController(
-    text: widget.entry?.negative ?? '',
+    text: widget.entry?.negative ?? widget.initialNegative ?? '',
   );
   late final List<String> _selectedTags = List.of(
     PromptAssetMeta.fromEntry(widget.entry).selectedTags,
@@ -59,7 +71,9 @@ class _PromptAssetEditorPageState extends ConsumerState<PromptAssetEditorPage> {
   late final List<_PreviewDraft> _previews = [
     if (widget.entry != null)
       for (final path in widget.entry!.previews.take(_maxPreviews))
-        _PreviewDraft(reference: path),
+        _PreviewDraft(reference: path)
+    else if (widget.initialPreviewBytes case final bytes?)
+      _PreviewDraft(bytes: bytes),
   ];
   bool _saving = false;
   bool _generating = false;

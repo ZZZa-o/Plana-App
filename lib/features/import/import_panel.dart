@@ -28,7 +28,9 @@ import '../generate/prompt_presets.dart';
 import '../generate/prompt_sections.dart' show joinSections;
 import '../generate/section_layout.dart';
 import '../generate/widgets/common.dart';
+import '../inspiration/tag_models.dart';
 import '../lora/lora_install_queue.dart';
+import '../prompt_assets/prompt_asset_editor_page.dart';
 import '../shell/shell_state.dart';
 import '../vibe_library/naiv4vibe_codec.dart' show kModelToEncodingKey;
 import '../vibe_library/vibe_library.dart';
@@ -1119,6 +1121,24 @@ class _ImportImagePanelState extends ConsumerState<ImportImagePanel> {
   }
 
   // ---- 用作 ----
+  Future<void> _importToArtist() async {
+    final meta = _meta;
+    await Navigator.of(context).push(
+      sharedAxisRoute(
+        PromptAssetEditorPage(
+          category: TagCategory.artist,
+          initialName: widget.displayName,
+          initialPositive:
+              _reverseTags ?? (meta == null ? '' : _preparedPositive(meta)),
+          initialNegative: _reverseTags == null && meta != null
+              ? _prep(meta.negativePrompt)
+              : '',
+          initialPreviewBytes: widget.bytes,
+        ),
+      ),
+    );
+  }
+
   Future<void> _useAsImg2img() async {
     final bytes = widget.bytes;
     final (rw, rh) = await decodeImageSize(bytes);
@@ -2819,7 +2839,7 @@ class _ImportImagePanelState extends ConsumerState<ImportImagePanel> {
     );
   }
 
-  /// 四个「用作」按钮一行(反推结果页不重复提供「反推」)。
+  /// 「用作」按钮一行(反推结果页不重复提供「反推」)。
   /// [onPage]:直接压在页面上(不在底栏里)。
   Widget _useAsRow(
     ColorScheme scheme, {
@@ -2834,6 +2854,14 @@ class _ImportImagePanelState extends ConsumerState<ImportImagePanel> {
           context.l10n.img2img,
           _useAsImg2img,
           blocked: _moduleBlocked(GenModule.img2img),
+          onPage: onPage,
+        ),
+        const SizedBox(width: 8),
+        _useAsBtn(
+          scheme,
+          Icons.brush_outlined,
+          context.l10n.artistStrings,
+          _importToArtist,
           onPage: onPage,
         ),
         const SizedBox(width: 8),
@@ -2900,12 +2928,17 @@ class _ImportImagePanelState extends ConsumerState<ImportImagePanel> {
                     color: off ? scheme.outline : scheme.primary,
                   ),
                   const SizedBox(height: 4),
-                  Text(
-                    label,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                      color: off ? scheme.outline : scheme.onSurface,
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      softWrap: false,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                        color: off ? scheme.outline : scheme.onSurface,
+                      ),
                     ),
                   ),
                 ],
