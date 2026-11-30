@@ -88,6 +88,7 @@ class EditorNotifier extends Notifier<EditorState> {
   String? _charId;
   String? _sectionId;
   String? _canvasId;
+  bool _standalone = false;
 
   /// 编辑中实时回写创作页的防抖(编辑器内容不再只活在内存:
   /// 回写进 generateProvider 后由工作台持久化链自动落盘,
@@ -106,6 +107,7 @@ class EditorNotifier extends Notifier<EditorState> {
   }) {
     _writeBack?.cancel(); // 新会话,作废上一会话可能挂着的回写
     _lastPushMs = 0;
+    _standalone = false;
     _charId = charId;
     _sectionId = charId == null ? sectionId : null;
     _canvasId = ref.read(canvasWorkspaceProvider).activeId;
@@ -140,6 +142,35 @@ class EditorNotifier extends Notifier<EditorState> {
     );
   }
 
+  void loadStandalone({
+    required String positive,
+    required String negative,
+    required bool startPositive,
+    required String sessionKey,
+  }) {
+    _writeBack?.cancel();
+    _writeBack = null;
+    _lastPushMs = 0;
+    _standalone = true;
+    _charId = 'asset-$sessionKey';
+    _sectionId = null;
+    _canvasId = 'standalone';
+    final arc = _arc;
+    final (posText, posBodies) = collapseFolds(positive, seed: arc.folds);
+    final (negText, negBodies) = collapseFolds(
+      negative,
+      seed: {...arc.folds, ...posBodies},
+    );
+    arc.folds = {...arc.folds, ...posBodies, ...negBodies};
+    state = EditorState(
+      positiveText: posText,
+      negativeText: negText,
+      activePositive: startPositive,
+      canUndo: arc.snaps.isNotEmpty,
+      foldBodies: arc.folds,
+    );
+  }
+
   /// 注册一个折叠体(补全插入画师串 / OC 标签组时),返回占位符该用的名字
   /// (重名且内容不同时自动加序号)。表只增不删——撤销回带占位符的旧文本时
   /// 仍能解析。
@@ -153,6 +184,7 @@ class EditorNotifier extends Notifier<EditorState> {
 
   void _scheduleWriteBack() {
     _writeBack?.cancel();
+    if (_standalone) return;
     _writeBack = Timer(const Duration(milliseconds: 400), flushWriteBack);
   }
 
@@ -162,6 +194,7 @@ class EditorNotifier extends Notifier<EditorState> {
   void flushWriteBack() {
     _writeBack?.cancel();
     _writeBack = null;
+    if (_standalone) return;
     final canvasId = _canvasId;
     if (canvasId == null) return;
     final id = _charId;
@@ -309,4 +342,7 @@ class EditorNotifier extends Notifier<EditorState> {
       outputOf(expandFolds(state.positiveText, state.foldBodies));
   String outputNegative() =>
       outputOf(expandFolds(state.negativeText, state.foldBodies));
+
+  String draftPositive() => expandFolds(state.positiveText, state.foldBodies);
+  String draftNegative() => expandFolds(state.negativeText, state.foldBodies);
 }

@@ -8,7 +8,9 @@ import '../../core/net/backend_client.dart';
 import '../../core/theme/app_skin.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/util/image_pick.dart';
-import '../generate/widgets/common.dart' show hintSnack;
+import '../generate/widgets/common.dart' show hintSnack, sharedAxisResultRoute;
+import '../editor/editor_models.dart' show outputOf;
+import '../editor/editor_page.dart';
 import '../inspiration/tag_library.dart';
 import '../inspiration/tag_models.dart';
 import '../inspiration/tag_preview_gen.dart';
@@ -23,7 +25,11 @@ class PromptAssetEditorPage extends ConsumerStatefulWidget {
     this.initialName,
     this.initialPositive,
     this.initialNegative,
+    this.initialPositiveRaw = '',
+    this.initialNegativeRaw = '',
     this.initialPreviewBytes,
+    this.initialRecipe,
+    this.onSaved,
   });
 
   final TagCategory category;
@@ -31,7 +37,11 @@ class PromptAssetEditorPage extends ConsumerStatefulWidget {
   final String? initialName;
   final String? initialPositive;
   final String? initialNegative;
+  final String initialPositiveRaw;
+  final String initialNegativeRaw;
   final Uint8List? initialPreviewBytes;
+  final StyleRecipe? initialRecipe;
+  final ValueChanged<TagEntry>? onSaved;
 
   @override
   ConsumerState<PromptAssetEditorPage> createState() =>
@@ -65,6 +75,9 @@ class _PromptAssetEditorPageState extends ConsumerState<PromptAssetEditorPage> {
   late final TextEditingController _negative = TextEditingController(
     text: widget.entry?.negative ?? widget.initialNegative ?? '',
   );
+  String _positiveRaw = '';
+  String _negativeRaw = '';
+  StyleRecipe? _recipe;
   late final List<String> _selectedTags = List.of(
     PromptAssetMeta.fromEntry(widget.entry).selectedTags,
   );
@@ -82,6 +95,19 @@ class _PromptAssetEditorPageState extends ConsumerState<PromptAssetEditorPage> {
 
   bool get _isArtist => widget.category == TagCategory.artist;
   bool get _isPrompt => widget.category == TagCategory.promptAssets;
+
+  @override
+  void initState() {
+    super.initState();
+    final meta = PromptAssetMeta.fromEntry(widget.entry);
+    _positiveRaw = widget.initialPositiveRaw.isNotEmpty
+        ? widget.initialPositiveRaw
+        : meta.positiveRaw;
+    _negativeRaw = widget.initialNegativeRaw.isNotEmpty
+        ? widget.initialNegativeRaw
+        : meta.negativeRaw;
+    _recipe = widget.initialRecipe ?? widget.entry?.recipe;
+  }
 
   @override
   void dispose() {
@@ -148,6 +174,38 @@ class _PromptAssetEditorPageState extends ConsumerState<PromptAssetEditorPage> {
     if (mounted) {
       hintSnack(context, context.l10n.promptCopied, icon: Icons.copy);
     }
+  }
+
+  Future<void> _editWithPlana(
+    TextEditingController controller, {
+    required bool positiveSide,
+  }) async {
+    final raw = positiveSide ? _positiveRaw : _negativeRaw;
+    final text = raw.isNotEmpty ? raw : controller.text;
+    final result = await Navigator.of(context).push<(String, String)>(
+      sharedAxisResultRoute<(String, String)>(
+        EditorPage(
+          positive: positiveSide,
+          standalone: true,
+          initialPositive: positiveSide ? text : '',
+          initialNegative: positiveSide ? '' : text,
+        ),
+      ),
+    );
+    if (!mounted || result == null) return;
+    final nextRaw = positiveSide ? result.$1 : result.$2;
+    final next = outputOf(nextRaw).trim();
+    setState(() {
+      if (positiveSide) {
+        _positiveRaw = nextRaw;
+      } else {
+        _negativeRaw = nextRaw;
+      }
+      controller.value = TextEditingValue(
+        text: next,
+        selection: TextSelection.collapsed(offset: next.length),
+      );
+    });
   }
 
   Future<void> _selectImages() async {
@@ -246,31 +304,39 @@ class _PromptAssetEditorPageState extends ConsumerState<PromptAssetEditorPage> {
       final extra = PromptAssetMeta(
         author: _author.text,
         source: _source.text,
+        positiveRaw:
+            _positiveRaw.isNotEmpty && outputOf(_positiveRaw).trim() == positive
+            ? _positiveRaw
+            : '',
+        negativeRaw:
+            _negativeRaw.isNotEmpty &&
+                outputOf(_negativeRaw).trim() == _negative.text.trim()
+            ? _negativeRaw
+            : '',
         tags: _selectedTags,
         isFavorite: PromptAssetMeta.fromEntry(entry).isFavorite,
       ).mergeInto(oldExtra);
-      await ref
-          .read(tagLibraryProvider.notifier)
-          .upsert(
-            TagEntry(
-              id: id,
-              category: widget.category,
-              name: name,
-              positive: positive,
-              negative: _isPrompt ? '' : _negative.text.trim(),
-              aliases: entry?.aliases ?? const [],
-              tags: entry?.tags ?? const [],
-              models: entry?.models ?? const [],
-              origin: TagOrigin.local,
-              previews: paths,
-              createdAt:
-                  entry?.createdAt ?? DateTime.now().millisecondsSinceEpoch,
-              createdBy: entry?.createdBy,
-              recipe: entry?.recipe,
-              extra: extra,
-            ),
-          );
+      final savedEntry = TagEntry(
+        id: id,
+        category: widget.category,
+        name: name,
+        positive: positive,
+        negative: _isPrompt ? '' : _negative.text.trim(),
+        aliases: entry?.aliases ?? const [],
+        tags: entry?.tags ?? const [],
+        models: widget.initialRecipe == null
+            ? entry?.models ?? const []
+            : [widget.initialRecipe!.model],
+        origin: TagOrigin.local,
+        previews: paths,
+        createdAt: entry?.createdAt ?? DateTime.now().millisecondsSinceEpoch,
+        createdBy: entry?.createdBy,
+        recipe: _recipe,
+        extra: extra,
+      );
+      await ref.read(tagLibraryProvider.notifier).upsert(savedEntry);
       if (!mounted) return;
+      widget.onSaved?.call(savedEntry);
       Navigator.of(context).pop(true);
       hintSnack(
         context,
@@ -350,6 +416,7 @@ class _PromptAssetEditorPageState extends ConsumerState<PromptAssetEditorPage> {
     required int minLines,
     required int maxLines,
     bool invalid = false,
+    required bool positiveSide,
   }) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
@@ -374,17 +441,26 @@ class _PromptAssetEditorPageState extends ConsumerState<PromptAssetEditorPage> {
         ],
       ),
       const SizedBox(height: 6),
-      TextField(
-        key: fieldKey,
-        controller: controller,
-        minLines: minLines,
-        maxLines: maxLines,
-        textCapitalization: TextCapitalization.sentences,
-        onChanged: (_) {
-          if (_validationVisible) setState(() {});
-        },
-        style: mono(context, size: 12.5).copyWith(height: 1.55),
-        decoration: _decoration(hint, invalid: invalid),
+      GestureDetector(
+        onDoubleTap: () =>
+            _editWithPlana(controller, positiveSide: positiveSide),
+        child: TextField(
+          key: fieldKey,
+          controller: controller,
+          minLines: minLines,
+          maxLines: maxLines,
+          textCapitalization: TextCapitalization.sentences,
+          onChanged: (_) {
+            if (positiveSide) {
+              _positiveRaw = '';
+            } else {
+              _negativeRaw = '';
+            }
+            if (_validationVisible) setState(() {});
+          },
+          style: mono(context, size: 12.5).copyWith(height: 1.55),
+          decoration: _decoration(hint, invalid: invalid),
+        ),
       ),
     ],
   );
@@ -892,6 +968,7 @@ class _PromptAssetEditorPageState extends ConsumerState<PromptAssetEditorPage> {
                   minLines: 5,
                   maxLines: 9,
                   invalid: promptInvalid,
+                  positiveSide: true,
                 ),
                 if (!_isPrompt) ...[
                   const SizedBox(height: 14),
@@ -902,6 +979,7 @@ class _PromptAssetEditorPageState extends ConsumerState<PromptAssetEditorPage> {
                     hint: context.l10n.exampleNegative,
                     minLines: 3,
                     maxLines: 6,
+                    positiveSide: false,
                   ),
                 ],
                 const SizedBox(height: 16),

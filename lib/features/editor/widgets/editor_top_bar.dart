@@ -17,6 +17,8 @@ class EditorTopBar extends ConsumerWidget {
     super.key,
     required this.onBack,
     required this.onSettings,
+    this.onAdvancedSettings,
+    this.onSaveArtistString,
     this.charName,
     this.character = false,
     this.sectionId,
@@ -24,6 +26,8 @@ class EditorTopBar extends ConsumerWidget {
 
   final VoidCallback onBack;
   final VoidCallback onSettings;
+  final VoidCallback? onAdvancedSettings;
+  final VoidCallback? onSaveArtistString;
 
   /// 标题:角色名 / 分区名;没分区的主提示词会话为 null,标题位留空。
   final String? charName;
@@ -74,7 +78,7 @@ class EditorTopBar extends ConsumerWidget {
             ),
             // 与生成页同一口径:模块不可见(anima 等)时角色整组不计
             for (final c in ref.watch(countedCharactersProvider))
-              st.activePositive ? c.positive : c.negative,
+              st.activePositive ? c.generationPositive : c.generationNegative,
           ];
     // activeOutput 而非 outputOf(activeText):正文里折叠只是占位符 `#名字`,
     // 直接算会把整段折叠体漏掉——读数得按占位符展开后的真实定稿来。
@@ -165,6 +169,19 @@ class EditorTopBar extends ConsumerWidget {
             ).copyWith(color: scheme.outline),
           ),
           const SizedBox(width: 2),
+          if (onSaveArtistString != null)
+            IconButton(
+              onPressed: onSaveArtistString,
+              visualDensity: const VisualDensity(vertical: -2),
+              icon: const Icon(Icons.library_add_outlined, size: 21),
+              tooltip: '保存到画师串库',
+            ),
+          if (onAdvancedSettings != null)
+            IconButton(
+              onPressed: onAdvancedSettings,
+              visualDensity: const VisualDensity(vertical: -2),
+              icon: const Icon(Icons.tune_rounded, size: 21),
+            ),
           IconButton(
             onPressed: onSettings,
             visualDensity: const VisualDensity(vertical: -2),

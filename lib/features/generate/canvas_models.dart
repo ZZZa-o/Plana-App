@@ -17,6 +17,7 @@ class CanvasPrompts {
     this.negativePrompt = '',
     this.negativePromptRaw = '',
     this.sections = const [],
+    this.promptAsset,
     this.characters = const [],
     this.useCoords = false,
     this.promptPresetId = kDefaultPromptPresetId,
@@ -39,6 +40,7 @@ class CanvasPrompts {
     negativePrompt: s.negativePrompt,
     negativePromptRaw: s.negativePromptRaw,
     sections: s.sections,
+    promptAsset: s.promptAsset,
     characters: s.characters,
     useCoords: s.params.useCoords,
     promptPresetId: s.promptPresetId,
@@ -61,6 +63,7 @@ class CanvasPrompts {
 
   /// 主提示词分区(见 [GenerateState.sections])。
   final List<PromptSection> sections;
+  final PromptSection? promptAsset;
   final List<CharacterPrompt> characters;
 
   /// 角色定位开关(`params.useCoords`):跟角色站位绑在一起,所以随画布走。
@@ -104,6 +107,7 @@ class CanvasPrompts {
       negativePrompt: negativePrompt,
       negativePromptRaw: negativePromptRaw,
       sections: sections,
+      promptAsset: promptAsset,
       characters: characters,
       params: identical(params, s.params) ? null : params,
       promptPresetId: promptPresetId,
@@ -125,6 +129,7 @@ class CanvasPrompts {
       negativePrompt == o.negativePrompt &&
       negativePromptRaw == o.negativePromptRaw &&
       identical(sections, o.sections) &&
+      identical(promptAsset, o.promptAsset) &&
       identical(characters, o.characters) &&
       useCoords == o.useCoords &&
       promptPresetId == o.promptPresetId &&
@@ -150,6 +155,7 @@ class CanvasPrompts {
     String? negativePrompt,
     String? negativePromptRaw,
     List<PromptSection>? sections,
+    Object? promptAsset = _unset,
     List<CharacterPrompt>? characters,
     bool? useCoords,
     String? promptPresetId,
@@ -169,6 +175,9 @@ class CanvasPrompts {
     negativePrompt: negativePrompt ?? this.negativePrompt,
     negativePromptRaw: negativePromptRaw ?? this.negativePromptRaw,
     sections: sections ?? this.sections,
+    promptAsset: promptAsset == _unset
+        ? this.promptAsset
+        : promptAsset as PromptSection?,
     characters: characters ?? this.characters,
     useCoords: useCoords ?? this.useCoords,
     promptPresetId: promptPresetId ?? this.promptPresetId,
@@ -191,6 +200,7 @@ class CanvasPrompts {
     negativePrompt: negativePrompt,
     negativePromptRaw: negativePromptRaw,
     sections: sections,
+    promptAsset: promptAsset,
     characters: characters,
     useCoords: useCoords,
     promptPresetId: promptPresetId,

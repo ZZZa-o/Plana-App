@@ -236,7 +236,8 @@ Map<String, double> _center(String? pos, {InpaintPaste? crop}) {
 
   // 仅启用且有正向内容的角色参与
   final chars = s.characters
-      .where((c) => c.enabled && c.positive.trim().isNotEmpty)
+      .where((c) => c.enabled && c.generationPositive.trim().isNotEmpty)
+      .take(1)
       .toList();
   // 官方的 use_coords 是位置区块上的 AI's Choice / Custom 全局二选一,**默认
   // false**。早先这里恒发 `chars.isNotEmpty`,那是我们自己的模型,不是官方行为。
@@ -264,7 +265,7 @@ Map<String, double> _center(String? pos, {InpaintPaste? crop}) {
           characters: [
             for (var i = 0; i < chars.length; i++)
               AutoTextChar(
-                prompt: chars[i].positive,
+                prompt: chars[i].generationPositive,
                 center: (x: centers[i]['x']!, y: centers[i]['y']!),
               ),
           ],
@@ -306,7 +307,7 @@ Map<String, double> _center(String? pos, {InpaintPaste? crop}) {
       'straight_alpha': straightAlpha,
       'tag_hint_transparent_background': anyPromptHasTransparentBackground(
         promptText,
-        [for (final c in chars) c.positive],
+        [for (final c in chars) c.generationPositive],
       ),
     },
     'autoSmea': false,
@@ -342,7 +343,7 @@ Map<String, double> _center(String? pos, {InpaintPaste? crop}) {
         'char_captions': [
           for (var i = 0; i < chars.length; i++)
             {
-              'char_caption': chars[i].positive.trim(),
+              'char_caption': chars[i].generationPositive.trim(),
               'centers': [sentCenters[i]],
             },
         ],
@@ -359,7 +360,7 @@ Map<String, double> _center(String? pos, {InpaintPaste? crop}) {
         'char_captions': [
           for (var i = 0; i < chars.length; i++)
             {
-              'char_caption': chars[i].negative.trim(),
+              'char_caption': chars[i].generationNegative.trim(),
               'centers': [sentCenters[i]],
             },
         ],
@@ -370,8 +371,8 @@ Map<String, double> _center(String? pos, {InpaintPaste? crop}) {
       for (var i = 0; i < chars.length; i++)
         {
           'enabled': true,
-          'prompt': chars[i].positive.trim(),
-          'uc': chars[i].negative.trim(),
+          'prompt': chars[i].generationPositive.trim(),
+          'uc': chars[i].generationNegative.trim(),
           'center': centers[i],
         },
     ];

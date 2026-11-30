@@ -9,8 +9,8 @@ import '../l10n/l10n.dart';
 /// 显示名。改这里要连 `android/app/src/main/AndroidManifest.xml` 的
 /// `android:label` 一起改 —— 那个是桌面图标下的名字,读不到 Dart 常量。
 const kAppName = 'Plana App';
-const kAppVersion = '1.2.5';
-const kAppBuild = '25';
+const kAppVersion = '1.2.6';
+const kAppBuild = '26';
 
 /// 预发布版(版号带 `-`):关于页加内测标,免得测试反馈回来分不清版本。
 bool get kIsPrerelease => kAppVersion.contains('-');
@@ -43,9 +43,8 @@ const kQqGroupId = '1078261982';
 
 /// GitHub 仓库(`owner/repo`),关于页据此显示源码入口;留空就不显示源码行。
 ///
-/// 「检查更新」不读它:App 不直连 GitHub,改查后端 `/api/app/releases`,
-/// 仓库名写在后端(server/backend/routes/app_download.py 的 APP_REPO),换仓库两边一起改。
-const kGithubRepo = 'mc5024/Plana-App';
+/// 「检查更新」同样从这个仓库的 GitHub Releases 获取本分支安装包。
+const kGithubRepo = 'ZZZa-o/Plana-App';
 
 /// 本项目的许可证。GPL-3.0:分发修改版(含打包成 APK 分发)必须同样开源。
 const kLicense = 'GPL-3.0';

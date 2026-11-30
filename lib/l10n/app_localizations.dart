@@ -160,6 +160,12 @@ abstract class AppLocalizations {
   /// **'提示词'**
   String get prompt;
 
+  /// No description provided for @artistString.
+  ///
+  /// In zh, this message translates to:
+  /// **'画师串'**
+  String get artistString;
+
   /// No description provided for @positivePrompt.
   ///
   /// In zh, this message translates to:
@@ -885,6 +891,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'提示词预设'**
   String get promptPresets;
+
+  /// No description provided for @promptSchemes.
+  ///
+  /// In zh, this message translates to:
+  /// **'提示词方案'**
+  String get promptSchemes;
 
   /// No description provided for @promptPresetsHelp.
   ///
@@ -8533,7 +8545,7 @@ abstract class AppLocalizations {
   /// No description provided for @tabImages.
   ///
   /// In zh, this message translates to:
-  /// **'图片'**
+  /// **'串库'**
   String get tabImages;
 }
 

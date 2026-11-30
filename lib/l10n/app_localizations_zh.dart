@@ -39,6 +39,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get prompt => '提示词';
 
   @override
+  String get artistString => '画师串';
+
+  @override
   String get positivePrompt => '正向提示词';
 
   @override
@@ -422,6 +425,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get promptPresets => '提示词预设';
+
+  @override
+  String get promptSchemes => '提示词方案';
 
   @override
   String get promptPresetsHelp => '生成时自动拼进正/负提示词,不占用输入框。V5 与 4.5 各有一套档。';
@@ -4854,5 +4860,5 @@ class AppLocalizationsZh extends AppLocalizations {
   String get naiStatusDetails => '详情';
 
   @override
-  String get tabImages => '图片';
+  String get tabImages => '串库';
 }

@@ -33,6 +33,10 @@ class CharacterPrompt {
     this.activeTab = CharTab.positive,
     this.avatar,
     this.source,
+    this.promptAssetId = '',
+    this.promptAssetName = '',
+    this.promptAssetPositive = '',
+    this.promptAssetNegative = '',
   });
 
   final String id;
@@ -46,6 +50,15 @@ class CharacterPrompt {
 
   /// 从灵感角色库选来时的条目 id,不进载荷;图库按角色归类认它。
   final String? source;
+
+  /// 当前角色关联的提示词方案快照。保存正文而非只存库 id,删除库条目后仍可生成。
+  final String promptAssetId;
+  final String promptAssetName;
+  final String promptAssetPositive;
+  final String promptAssetNegative;
+
+  String get generationPositive => _joinPrompt(positive, promptAssetPositive);
+  String get generationNegative => _joinPrompt(negative, promptAssetNegative);
 
   /// 编辑器原文草稿(含禁用 `~tag~` / 折叠 `<#名字: …>` 等仅编辑期语法),
   /// 空 = 与定稿无差别,不必单独存。有效性由读取侧判定,见 [pickEditorText]。
@@ -67,6 +80,10 @@ class CharacterPrompt {
     CharTab? activeTab,
     Object? avatar = _unset,
     Object? source = _unset,
+    String? promptAssetId,
+    String? promptAssetName,
+    String? promptAssetPositive,
+    String? promptAssetNegative,
   }) {
     return CharacterPrompt(
       id: id,
@@ -80,8 +97,21 @@ class CharacterPrompt {
       activeTab: activeTab ?? this.activeTab,
       avatar: avatar == _unset ? this.avatar : avatar as String?,
       source: source == _unset ? this.source : source as String?,
+      promptAssetId: promptAssetId ?? this.promptAssetId,
+      promptAssetName: promptAssetName ?? this.promptAssetName,
+      promptAssetPositive: promptAssetPositive ?? this.promptAssetPositive,
+      promptAssetNegative: promptAssetNegative ?? this.promptAssetNegative,
     );
   }
+}
+
+String _joinPrompt(String base, String extra) {
+  String clean(String value) =>
+      value.trim().replaceAll(RegExp(r'^[,，\s]+|[,，\s]+$'), '');
+  return [
+    clean(base),
+    clean(extra),
+  ].where((text) => text.isNotEmpty).join(', ');
 }
 
 /// 主体那一行在分区列表里的 id。主体的词不存在分区里,就是 [GenerateState.prompt]
@@ -1424,6 +1454,7 @@ class GenerateState {
     this.promptRaw = '',
     this.negativePromptRaw = '',
     this.sections = const [],
+    this.promptAsset,
     this.composedSections = const [],
     this.usedEntries = const [],
     required this.characters,
@@ -1471,6 +1502,9 @@ class GenerateState {
   /// 也能删(正向随之清空),这时列表里就没有它。
   /// 只活在创作页:生成快照里已拼进 [prompt](见 composeSections)。
   final List<PromptSection> sections;
+
+  /// 独立提示词方案快照,随画布保存,不绑定角色。
+  final PromptSection? promptAsset;
 
   /// 生成快照里拼进 [prompt] 的那几格(只留进了载荷的,主体的词也写在行里,
   /// 见 composeSections)。不发给 NAI、不落盘,入库时写进 PNG(见 section_layout.dart)。
@@ -1545,6 +1579,7 @@ class GenerateState {
     String? promptRaw,
     String? negativePromptRaw,
     List<PromptSection>? sections,
+    Object? promptAsset = _unset,
     List<PromptSection>? composedSections,
     List<String>? usedEntries,
     List<CharacterPrompt>? characters,
@@ -1567,6 +1602,9 @@ class GenerateState {
       promptRaw: promptRaw ?? this.promptRaw,
       negativePromptRaw: negativePromptRaw ?? this.negativePromptRaw,
       sections: sections ?? this.sections,
+      promptAsset: promptAsset == _unset
+          ? this.promptAsset
+          : promptAsset as PromptSection?,
       composedSections: composedSections ?? this.composedSections,
       usedEntries: usedEntries ?? this.usedEntries,
       characters: characters ?? this.characters,

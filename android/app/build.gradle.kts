@@ -56,6 +56,8 @@ android {
 
     buildTypes {
         release {
+            isMinifyEnabled = true
+            isShrinkResources = true
             // 有 key.properties 就用正式签名;没有则回落 debug 签名,
             // 让 `flutter run --release` 在本机仍可用。**对外分发必须用正式签名**。
             signingConfig = if (hasReleaseKey) {

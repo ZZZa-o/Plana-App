@@ -39,6 +39,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get prompt => 'プロンプト';
 
   @override
+  String get artistString => '画師プロンプト';
+
+  @override
   String get positivePrompt => 'プロンプト';
 
   @override
@@ -422,6 +425,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get promptPresets => '提示词预设';
+
+  @override
+  String get promptSchemes => 'プロンプトの選択';
 
   @override
   String get promptPresetsHelp => '生成时自动拼进正/负提示词,不占用输入框。V5 与 4.5 各有一套档。';
@@ -3344,7 +3350,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get groupByCharacter => '按角色';
 
   @override
-  String get groupByStyle => '按画风';
+  String get groupByStyle => '按画师串';
 
   @override
   String get ungrouped => '未归类';
@@ -4855,5 +4861,5 @@ class AppLocalizationsJa extends AppLocalizations {
   String get naiStatusDetails => '详情';
 
   @override
-  String get tabImages => '画像';
+  String get tabImages => 'プロンプト集';
 }

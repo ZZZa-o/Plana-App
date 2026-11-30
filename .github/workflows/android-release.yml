@@ -1,0 +1,85 @@
+name: Android Release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.1'
+          channel: stable
+          cache: true
+      - name: Install Android build dependencies
+        run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0' 'ndk;28.2.13676358'
+      - name: Restore release signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.PLANA_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.PLANA_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.PLANA_KEY_ALIAS }}
+        run: |
+          python3 - <<'PY'
+          import base64, os
+          from pathlib import Path
+          Path('android/plana-release.p12').write_bytes(base64.b64decode(os.environ['KEYSTORE_BASE64']))
+          Path('android/key.properties').write_text(
+              'storeFile=plana-release.p12\n'
+              f"storePassword={os.environ['KEYSTORE_PASSWORD']}\n"
+              f"keyPassword={os.environ['KEYSTORE_PASSWORD']}\n"
+              f"keyAlias={os.environ['KEY_ALIAS']}\n"
+          )
+          PY
+      - name: Resolve dependencies
+        run: flutter pub get
+      - name: Build optimized arm64 APK
+        run: flutter build apk --release --target-platform android-arm64 --obfuscate --split-debug-info=symbols --tree-shake-icons --analyze-size
+      - name: Verify and assemble release files
+        run: |
+          mkdir -p dist
+          cp build/app/outputs/apk/release/Plana-*-arm64-v8a.apk dist/
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs dist/*.apk
+          python3 - <<'PY'
+          import hashlib, re, subprocess, zipfile
+          from pathlib import Path
+          version = re.search(r'^version: (\S+)\+', Path('pubspec.yaml').read_text(), re.M)[1]
+          apk = next(Path('dist').glob('*.apk'))
+          with zipfile.ZipFile(apk) as package:
+              assert package.testzip() is None
+              native = [name for name in package.namelist() if name.startswith('lib/') and name.endswith('.so')]
+              assert native and all(name.startswith('lib/arm64-v8a/') for name in native), native
+              assert 'assets/flutter_assets/assets/models/censor_n.ort' in package.namelist()
+              assert 'assets/flutter_assets/assets/danbooru.tagidx' in package.namelist()
+              assert not any(name.startswith(('test/', 'assets/flutter_assets/test/')) for name in package.namelist())
+          files = subprocess.check_output(['git', 'ls-files', '-z']).decode().split('\0')
+          with zipfile.ZipFile(f'dist/Plana-{version}-source.zip', 'w', zipfile.ZIP_DEFLATED) as source:
+              for name in files:
+                  if name and not name.startswith('test/'):
+                      source.write(name, name)
+          sums = []
+          for file in sorted(Path('dist').iterdir()):
+              sums.append(f'{hashlib.sha256(file.read_bytes()).hexdigest()}  {file.name}')
+          Path('dist/SHA256SUMS.txt').write_text('\n'.join(sums) + '\n')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plana-release
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plana-symbols
+          path: symbols/
+          if-no-files-found: error
+          retention-days: 90

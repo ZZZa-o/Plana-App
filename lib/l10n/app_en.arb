@@ -13,6 +13,7 @@
   "generate": "Generate",
   "model": "Model",
   "prompt": "Prompt",
+  "artistString": "Artist string",
   "positivePrompt": "Prompt",
   "negativePrompt": "Undesired Content",
   "characterPrompts": "Character Prompts",
@@ -142,6 +143,7 @@
   "shrinkToLimit": "Fit to Limit",
   "shrinkToFree": "Fit to Free",
   "promptPresets": "Prompt Presets",
+  "promptSchemes": "Prompt Schemes",
   "promptPresetsHelp": "Added to the prompt and undesired content when generating, without filling the input boxes. V5 and 4.5 each have their own set.",
   "sectionSampling": "Sampling",
   "sectionAdjust": "Adjustments",
@@ -1440,5 +1442,5 @@
   "naiStateSecurity": "security event",
   "naiStateIssue": "issue",
   "naiStatusDetails": "Details",
-  "tabImages": "Images"
+  "tabImages": "Prompt Library"
 }

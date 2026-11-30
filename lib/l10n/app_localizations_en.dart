@@ -39,6 +39,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get prompt => 'Prompt';
 
   @override
+  String get artistString => 'Artist string';
+
+  @override
   String get positivePrompt => 'Prompt';
 
   @override
@@ -429,6 +432,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get promptPresets => 'Prompt Presets';
+
+  @override
+  String get promptSchemes => 'Prompt Schemes';
 
   @override
   String get promptPresetsHelp =>
@@ -5271,5 +5277,5 @@ class AppLocalizationsEn extends AppLocalizations {
   String get naiStatusDetails => 'Details';
 
   @override
-  String get tabImages => 'Images';
+  String get tabImages => 'Prompt Library';
 }

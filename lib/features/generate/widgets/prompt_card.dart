@@ -13,7 +13,7 @@ import '../../inspiration/codex/codex_providers.dart' show codexIndexProvider;
 import '../../inspiration/codex/codex_sheets.dart' show codexAddToPrompt;
 import '../../inspiration/tag_models.dart' show TagCategory, TagEntry;
 import '../../inspiration/widgets/char_pick_sheet.dart'
-    show showLibraryPickSheet;
+    show showArtistStringPickSheet, showLibraryPickSheet;
 import '../canvas_state.dart';
 import '../generate_state.dart';
 import '../models.dart' show PromptSection, maxCharactersOf, tokenLimitOf;
@@ -25,7 +25,7 @@ import 'section_save.dart';
 import '../../../l10n/l10n.dart';
 import '../display_names.dart';
 
-/// 提示词卡:头部 token 进度条 + 正文 + 负面单行(带 +N 溢出与独立计数)。
+/// 画师串卡合入主提示词编辑、分区与负面词功能:头部 token 进度条 + 正文 + 负面单行(带 +N 溢出与独立计数)。
 /// 常驻展开。卡头按钮与角色卡同序:清空正向(可撤销)/ 灵感库 / 添加分区。
 ///
 /// 没分区时正文是两行段落预览;分了区就一格一行,操作照角色卡:点行编辑这一格、
@@ -87,7 +87,8 @@ class _PromptCardState extends ConsumerState<PromptCard> {
       main: mainEnabled(sections) ? state.prompt : '',
       parts: [
         ...sectionTexts(sections, positive: true),
-        for (final c in chars) c.positive,
+        if (state.promptAsset case final asset?) asset.positive,
+        for (final c in chars) c.generationPositive,
       ],
       preset: preset?.positive ?? '',
     );
@@ -96,7 +97,8 @@ class _PromptCardState extends ConsumerState<PromptCard> {
       main: state.negativePrompt,
       parts: [
         ...sectionTexts(sections, positive: false),
-        for (final c in chars) c.negative,
+        if (state.promptAsset case final asset?) asset.negative,
+        for (final c in chars) c.generationNegative,
       ],
       preset: preset?.negative ?? '',
     );
@@ -111,6 +113,7 @@ class _PromptCardState extends ConsumerState<PromptCard> {
     return Lifted(
       radius: BorderRadius.circular(16),
       child: Material(
+        key: const ValueKey('artist-string-card-container'),
         color: scheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(16),
         clipBehavior: Clip.antiAlias,
@@ -123,10 +126,10 @@ class _PromptCardState extends ConsumerState<PromptCard> {
                   ? _selectHeader(context, sections, state.prompt, actionSize)
                   : Row(
                       children: [
-                        const SkinIcon(Icons.subject),
+                        const SkinIcon(Icons.brush_outlined),
                         const SizedBox(width: 9),
                         Text(
-                          context.l10n.prompt,
+                          context.l10n.artistString,
                           style: context.texts.bodyLarge!.copyWith(
                             fontWeight: FontWeight.w600,
                           ),
@@ -171,6 +174,12 @@ class _PromptCardState extends ConsumerState<PromptCard> {
                           ),
                           const SizedBox(width: 6),
                         ],
+                        _ArtistSectionChoice(
+                          selected: sections.any((s) => s.artist && s.enabled),
+                          size: actionSize,
+                          onTap: () => _chooseArtistString(context, ref),
+                        ),
+                        const SizedBox(width: 6),
                         // 与角色卡头「角色库」同一枚图标
                         RoundIconBtn(
                           Icons.grid_view,
@@ -562,6 +571,63 @@ class _PromptCardState extends ConsumerState<PromptCard> {
   }
 }
 
+Future<void> _chooseArtistString(BuildContext context, WidgetRef ref) async {
+  const libraryAction = '__open_artist_string_library__';
+  final artists = ref
+      .read(generateProvider)
+      .sections
+      .where((section) => section.artist)
+      .toList();
+  final choice = await showModalBottomSheet<String>(
+    context: context,
+    useSafeArea: true,
+    builder: (sheetContext) => ListView(
+      shrinkWrap: true,
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      children: [
+        for (final artist in artists)
+          ListTile(
+            key: ValueKey('artist-string-option-${artist.id}'),
+            leading: Icon(
+              artist.enabled ? Icons.check_circle : Icons.palette_outlined,
+              color: artist.enabled ? context.scheme.primary : null,
+            ),
+            title: Text(
+              sectionDisplayName(context.l10n, artist.name),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            onTap: () => Navigator.pop(sheetContext, artist.id),
+          ),
+        ListTile(
+          key: const ValueKey('artist-string-library'),
+          leading: const Icon(Icons.grid_view),
+          title: Text(context.l10n.inspirationLibrary),
+          onTap: () => Navigator.pop(sheetContext, libraryAction),
+        ),
+      ],
+    ),
+  );
+  if (choice == null || !context.mounted) return;
+  if (choice != libraryAction) {
+    ref.read(generateProvider.notifier).selectArtistSection(choice);
+    return;
+  }
+  final picked = await showArtistStringPickSheet(context);
+  if (picked == null || !context.mounted) return;
+  final notifier = ref.read(generateProvider.notifier);
+  notifier.addEntrySections([picked.entry]);
+  final selected = ref
+      .read(generateProvider)
+      .sections
+      .where(
+        (section) =>
+            section.artist && section.sources.contains(picked.entry.id),
+      )
+      .firstOrNull;
+  if (selected != null) notifier.selectArtistSection(selected.id);
+}
+
 /// 分了区之后的正文:一格一行,长按一格进多选。多选态下点行是勾选,拖左边的
 /// 把手排序。
 class _SectionRows extends ConsumerWidget {
@@ -585,6 +651,7 @@ class _SectionRows extends ConsumerWidget {
     final notifier = ref.read(generateProvider.notifier);
     final tok = ref.watch(naiTokenizerProvider).value;
     final sections = withMainRow(state.sections, state.prompt);
+
     var k = 0; // 非主体分区的序号,改名留空时的默认名用
     return ReorderableListView(
       shrinkWrap: true,
@@ -601,11 +668,7 @@ class _SectionRows extends ConsumerWidget {
             key: ValueKey('sec${s.id}'),
             index: i,
             section: s,
-            fallbackName: s.isMain
-                ? '主体'
-                : s.artist
-                ? '画风'
-                : '分区 ${++k}',
+            fallbackName: s.isMain ? '主体' : '分区 ${++k}',
             draft: s.isMain
                 ? pickEditorText(state.promptRaw, state.prompt)
                 : pickEditorText(s.positiveRaw, s.positive),
@@ -687,7 +750,6 @@ class _SectionRow extends ConsumerWidget {
     final notifier = ref.read(generateProvider.notifier);
     final scheme = context.scheme;
     final s = section;
-    // 停用只弱化内容,操作按钮保持可用(同角色卡)
     final on = s.enabled;
     // 与角色卡的开关 / 删除同一尺寸(窄屏同样收到 32)
     final btnSize = MediaQuery.sizeOf(context).width < 350 ? 32.0 : 36.0;
@@ -760,16 +822,18 @@ class _SectionRow extends ConsumerWidget {
                 child: Center(child: _PickDot(picked: picked)),
               )
             else ...[
-              RoundIconBtn(
-                Icons.power_settings_new,
-                size: btnSize,
-                color: on ? scheme.primary : scheme.outline,
-                tooltip: on
-                    ? context.l10n.disableKeepConfig
-                    : context.l10n.enable,
-                onTap: () => notifier.updateSection(s.id, enabled: !on),
-              ),
-              const SizedBox(width: 6),
+              if (!s.isMain) ...[
+                RoundIconBtn(
+                  Icons.power_settings_new,
+                  size: btnSize,
+                  color: on ? scheme.primary : scheme.outline,
+                  tooltip: on
+                      ? context.l10n.disableKeepConfig
+                      : context.l10n.enable,
+                  onTap: () => notifier.updateSection(s.id, enabled: !on),
+                ),
+                const SizedBox(width: 6),
+              ],
               RoundIconBtn(
                 Icons.delete_outline,
                 size: btnSize,
@@ -853,6 +917,50 @@ class _SectionRow extends ConsumerWidget {
                   main: r.main,
                 ),
               ),
+      ),
+    );
+  }
+}
+
+class _ArtistSectionChoice extends StatelessWidget {
+  const _ArtistSectionChoice({
+    required this.selected,
+    required this.size,
+    required this.onTap,
+  });
+
+  final bool selected;
+  final double size;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.scheme;
+    return Tooltip(
+      key: const ValueKey('artist-string-picker-button'),
+      message: context.l10n.artistString,
+      child: Material(
+        color: selected ? scheme.primaryContainer : scheme.surfaceContainerHigh,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(9),
+          side: BorderSide(
+            color: selected ? scheme.primary : scheme.outlineVariant,
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(9),
+          child: SizedBox(
+            width: size,
+            height: size,
+            child: Icon(
+              Icons.grid_view_rounded,
+              size: 21,
+              color: selected ? scheme.onPrimaryContainer : scheme.primary,
+            ),
+          ),
+        ),
       ),
     );
   }

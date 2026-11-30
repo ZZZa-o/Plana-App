@@ -21,7 +21,7 @@ import '../../../l10n/l10n.dart';
 import '../display_names.dart';
 
 /// 角色面板:沿用创作页的容器与公共按钮,预览比例与灵感角色库一致。
-/// 点头像换角色、点名称改名;删除直接放在卡上,长按整卡仍可排序。
+/// 角色方块打开选择器、点名称改名;删除直接放在卡上,长按整卡仍可排序。
 class CharacterCard extends ConsumerWidget {
   const CharacterCard({super.key, this.reorderIndex});
 
@@ -41,70 +41,71 @@ class CharacterCard extends ConsumerWidget {
     // 超出的尾巴会自动停用(见 GenerateNotifier._capEnabled),之后还标红就只剩
     // 一种来路 —— 用户在小槽位模型下自己又勾回来了,那确实该红。
     final active = chars.where((c) => c.enabled).length;
+    final selectedCharacter =
+        chars.where((c) => c.enabled).firstOrNull ?? chars.firstOrNull;
 
-    return SectionCard(
-      icon: Icons.group_outlined,
-      title: context.l10n.characters,
-      reorderIndex: reorderIndex,
-      badge: CountBadge('$active / $cap', error: active > cap),
-      actions: [
-        if (chars.isNotEmpty)
-          RoundIconBtn(
-            Icons.delete_sweep_outlined,
-            size: actionSize,
-            tooltip: context.l10n.clearAllCharacters,
-            color: scheme.onSurfaceVariant,
-            onTap: () => _confirmClear(context, notifier),
-          ),
-        // 与 Vibe / 角色参考卡头的「库」同一枚图标、同一个位置
-        RoundIconBtn(
-          Icons.grid_view,
-          size: actionSize,
-          tooltip: context.l10n.characterLibrary,
-          color: canAdd ? scheme.onSurfaceVariant : scheme.outline,
-          onTap: canAdd ? () => _addFromLibrary(context, ref) : null,
-        ),
-        RoundIconBtn(
-          Icons.add,
-          size: actionSize,
-          tooltip: context.l10n.addCharacter,
-          color: canAdd ? null : scheme.outline,
-          onTap: canAdd ? notifier.addCharacter : null,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionCard(
+          icon: Icons.group_outlined,
+          title: context.l10n.characters,
+          reorderIndex: reorderIndex,
+          badge: CountBadge('$active / $cap', error: active > cap),
+          actions: [
+            if (chars.isNotEmpty)
+              RoundIconBtn(
+                Icons.delete_sweep_outlined,
+                size: actionSize,
+                tooltip: context.l10n.clearAllCharacters,
+                color: scheme.onSurfaceVariant,
+                onTap: () => _confirmClear(context, notifier),
+              ),
+            // 与 Vibe / 角色参考卡头的「库」同一枚图标、同一个位置
+            RoundIconBtn(
+              Icons.grid_view,
+              size: actionSize,
+              tooltip: context.l10n.characterLibrary,
+              color: canAdd ? scheme.onSurfaceVariant : scheme.outline,
+              onTap: canAdd ? () => _addFromLibrary(context, ref) : null,
+            ),
+            RoundIconBtn(
+              Icons.add,
+              size: actionSize,
+              tooltip: context.l10n.addCharacter,
+              color: canAdd ? null : scheme.outline,
+              onTap: canAdd ? notifier.addCharacter : null,
+            ),
+          ],
+          // 没有角色时整卡不可展开(展开体本就是空的),但保留一个静态 chevron 占位,
+          // 让空卡卡头与下方各功能卡视觉对齐;箭头不接手势、不旋转、不点开空白。
+          expanded:
+              chars.isNotEmpty && state.openPanels.contains(Panel.characters),
+          onHeaderTap: chars.isEmpty
+              ? null
+              : () => notifier.togglePanel(Panel.characters),
+          chevronPlaceholder: chars.isEmpty,
+          body: chars.isEmpty
+              ? null
+              // 增删角色时高度平滑过渡(第一个由卡片展开动画负责)
+              : AnimatedSize(
+                  duration: Motion.medium,
+                  curve: Motion.emphasized,
+                  alignment: Alignment.topCenter,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (selectedCharacter != null)
+                        _CharacterTile(
+                          char: selectedCharacter,
+                          index: chars.indexOf(selectedCharacter),
+                          onPick: () => _chooseCharacter(context, ref),
+                        ),
+                    ],
+                  ),
+                ),
         ),
       ],
-      // 没有角色时整卡不可展开(展开体本就是空的),但保留一个静态 chevron 占位,
-      // 让空卡卡头与下方各功能卡视觉对齐;箭头不接手势、不旋转、不点开空白。
-      expanded: chars.isNotEmpty && state.openPanels.contains(Panel.characters),
-      onHeaderTap: chars.isEmpty
-          ? null
-          : () => notifier.togglePanel(Panel.characters),
-      chevronPlaceholder: chars.isEmpty,
-      body: chars.isEmpty
-          ? null
-          // 增删角色时高度平滑过渡(第一个由卡片展开动画负责)
-          : AnimatedSize(
-              duration: Motion.medium,
-              curve: Motion.emphasized,
-              alignment: Alignment.topCenter,
-              // 长按卡片拖动排序。删除只走行内按钮(删了给撤销条),不做横滑删除
-              // —— 横滑一下就抹掉整份角色配置(提示词/站位/开关),太容易误触。
-              child: ReorderableListView(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                proxyDecorator: dragProxy,
-                onReorderStart: dragStartHaptic,
-                onReorderEnd: dragEndHaptic,
-                onReorderItem: notifier.reorderCharacters,
-                children: [
-                  for (var i = 0; i < chars.length; i++)
-                    Padding(
-                      key: ValueKey('char${chars[i].id}'),
-                      padding: EdgeInsets.only(top: i > 0 ? 9 : 0),
-                      child: _CharacterTile(char: chars[i], index: i),
-                    ),
-                ],
-              ),
-            ),
     );
   }
 
@@ -125,6 +126,100 @@ class CharacterCard extends ConsumerWidget {
           source: p.entry.id,
         ),
     ]);
+  }
+
+  /// 角色方块打开二级选择页:在当前已配置角色间切换,或进入角色库替换当前项。
+  Future<void> _chooseCharacter(BuildContext context, WidgetRef ref) async {
+    const libraryAction = '__open_character_library__';
+    final chars = ref.read(generateProvider).characters;
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      useSafeArea: true,
+      builder: (sheetContext) => ListView(
+        shrinkWrap: true,
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        children: [
+          for (final character in chars)
+            ListTile(
+              key: ValueKey('role-picker-existing-${character.id}'),
+              leading: Icon(
+                character.enabled ? Icons.check_circle : Icons.person_outline,
+                color: character.enabled ? context.scheme.primary : null,
+              ),
+              title: Text(
+                characterDisplayName(context.l10n, character.name),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              onTap: () => Navigator.pop(sheetContext, character.id),
+            ),
+          ListTile(
+            key: const ValueKey('role-picker-library'),
+            leading: const Icon(Icons.grid_view),
+            title: Text(context.l10n.characterLibrary),
+            onTap: () => Navigator.pop(sheetContext, libraryAction),
+          ),
+        ],
+      ),
+    );
+    if (choice == null || !context.mounted) return;
+    if (choice != libraryAction) {
+      ref.read(generateProvider.notifier).selectCharacter(choice);
+      return;
+    }
+    await _replaceSelectedFromLibrary(context, ref);
+  }
+
+  Future<void> _replaceSelectedFromLibrary(
+    BuildContext context,
+    WidgetRef ref,
+  ) async {
+    final picked = await showCharPickSheet(context);
+    if (picked == null || picked.isEmpty || !context.mounted) return;
+    final p = picked.first;
+    final state = ref.read(generateProvider);
+    final current = state.characters.where((c) => c.enabled).firstOrNull;
+    if (current == null) {
+      final added = ref.read(generateProvider.notifier).addNamedCharactersFrom([
+        (
+          name: p.entry.name,
+          positive: p.entry.positive,
+          negative: p.entry.negative,
+          avatar: p.preview,
+          source: p.entry.id,
+        ),
+      ]);
+      if (added > 0) {
+        final created = ref.read(generateProvider).characters.lastOrNull;
+        if (created != null) {
+          ref.read(generateProvider.notifier).selectCharacter(created.id);
+        }
+      }
+      return;
+    }
+    if (current.avatar == null &&
+        (current.positive.trim().isNotEmpty ||
+            current.negative.trim().isNotEmpty)) {
+      final ok = await confirmDialog(
+        context,
+        title: context.l10n.replaceCharQ(
+          characterDisplayName(context.l10n, current.name),
+        ),
+        message: context.l10n.replaceCharBody(p.entry.name),
+        confirmLabel: context.l10n.replace,
+      );
+      if (!ok || !context.mounted) return;
+    }
+    ref
+        .read(generateProvider.notifier)
+        .fillCharacterFrom(
+          current.id,
+          name: p.entry.name,
+          positive: p.entry.positive,
+          negative: p.entry.negative,
+          avatar: p.preview,
+          source: p.entry.id,
+        );
   }
 
   Future<void> _confirmClear(
@@ -156,10 +251,16 @@ class CharacterCard extends ConsumerWidget {
   }
 }
 
+/// 单独的保存提示词预设卡,生成页将其放在角色与普通提示词区域之后。
 class _CharacterTile extends ConsumerWidget {
-  const _CharacterTile({required this.char, required this.index});
+  const _CharacterTile({
+    required this.char,
+    required this.index,
+    required this.onPick,
+  });
 
   final CharacterPrompt char;
+  final VoidCallback onPick;
 
   /// 行序,只用来算改名留空时回落的默认名。
   final int index;
@@ -207,44 +308,6 @@ class _CharacterTile extends ConsumerWidget {
       char.id,
       name: trimmed.isEmpty ? fallback : trimmed,
     );
-  }
-
-  /// 点头像:从灵感角色库挑一个换进这张卡(名字、正负向、头像;站位和开关不动)。
-  Future<void> _pickFromLibrary(BuildContext context, WidgetRef ref) async {
-    final picked = await showCharPickSheet(context);
-    if (picked == null || picked.isEmpty || !context.mounted) return;
-    final p = picked.first;
-    // 读最新的:面板开着的这段时间里,这张卡可能被改过,甚至被删了
-    final cur = ref
-        .read(generateProvider)
-        .characters
-        .where((c) => c.id == char.id)
-        .firstOrNull;
-    if (cur == null) return;
-    // 没头像又写了字 = 手写的内容,换之前问一句,别一下冲掉。带头像的本就是
-    // 库里选来的,点头像就是要换人,不再多问。
-    if (cur.avatar == null &&
-        (cur.positive.trim().isNotEmpty || cur.negative.trim().isNotEmpty)) {
-      final ok = await confirmDialog(
-        context,
-        title: context.l10n.replaceCharQ(
-          characterDisplayName(context.l10n, cur.name),
-        ),
-        message: context.l10n.replaceCharBody(p.entry.name),
-        confirmLabel: context.l10n.replace,
-      );
-      if (!ok || !context.mounted) return;
-    }
-    ref
-        .read(generateProvider.notifier)
-        .fillCharacterFrom(
-          char.id,
-          name: p.entry.name,
-          positive: p.entry.positive,
-          negative: p.entry.negative,
-          avatar: p.preview,
-          source: p.entry.id,
-        );
   }
 
   /// 删除这张卡,提示条给撤销:原样放回原来的位置。撤销条挂着的这几秒里
@@ -299,7 +362,7 @@ class _CharacterTile extends ConsumerWidget {
       themeSettingsProvider.select((t) => t.compactCharCards),
     );
     final tokenizer = ref.watch(naiTokenizerProvider).value;
-    final hasNeg = char.negative.trim().isNotEmpty;
+    final hasNeg = char.generationNegative.trim().isNotEmpty;
     final positionLabel = autoPos
         ? 'AUTO'
         : positionChipLabel(char.position, grid: !isV5);
@@ -335,14 +398,6 @@ class _CharacterTile extends ConsumerWidget {
     );
     // 浮卡样式下角色块是凹槽灰,块里的圆钮反用卡片白
     final btnFill = context.skin.float ? scheme.surfaceContainerLow : null;
-    final toggleBtn = RoundIconBtn(
-      Icons.power_settings_new,
-      size: controlSize,
-      background: btnFill,
-      color: enabled ? scheme.primary : scheme.outline,
-      onTap: () => notifier.updateCharacter(char.id, enabled: !enabled),
-      tooltip: enabled ? context.l10n.disableKeepConfig : context.l10n.enable,
-    );
     final deleteBtn = RoundIconBtn(
       Icons.delete_outline,
       size: controlSize,
@@ -370,13 +425,13 @@ class _CharacterTile extends ConsumerWidget {
         ],
         Expanded(
           child: Text(
-            char.positive.isEmpty
+            char.generationPositive.isEmpty
                 ? context.l10n.tapToEditPrompt
-                : char.positive,
+                : char.generationPositive,
             maxLines: compact || hasNeg ? 1 : 2,
             overflow: TextOverflow.ellipsis,
             style: promptStyle.copyWith(
-              color: char.positive.isEmpty || !enabled
+              color: char.generationPositive.isEmpty || !enabled
                   ? scheme.outline
                   : scheme.onSurfaceVariant,
             ),
@@ -395,7 +450,7 @@ class _CharacterTile extends ConsumerWidget {
             const SizedBox(width: 6),
             Expanded(
               child: Text(
-                negativePreview(char.negative),
+                negativePreview(char.generationNegative),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: promptStyle.copyWith(color: negColor),
@@ -427,11 +482,11 @@ class _CharacterTile extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
-                '${totalPromptTokens(tokenizer, main: char.positive)}',
+                '${totalPromptTokens(tokenizer, main: char.generationPositive)}',
                 style: countStyle,
               ),
               Text(
-                '${totalPromptTokens(tokenizer, main: char.negative)}',
+                '${totalPromptTokens(tokenizer, main: char.generationNegative)}',
                 style: countStyle.copyWith(color: negColor),
               ),
             ],
@@ -452,7 +507,7 @@ class _CharacterTile extends ConsumerWidget {
               ? const EdgeInsets.fromLTRB(14, 8, 8, 8)
               : const EdgeInsets.all(8),
           child: compact
-              // 紧凑:名称 + 三个圆钮一行,下面位置签 + 提示词铺满整行。
+              // 紧凑:名称 + 方形角色选择钮 + 两个圆钮一行,下面位置签 + 提示词铺满整行。
               ? Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -460,6 +515,11 @@ class _CharacterTile extends ConsumerWidget {
                     Row(
                       children: [
                         Expanded(child: name),
+                        const SizedBox(width: 4),
+                        _CharacterPickerButton(
+                          size: controlSize,
+                          onTap: onPick,
+                        ),
                         const SizedBox(width: 4),
                         RoundIconBtn(
                           Icons.location_on_outlined,
@@ -469,8 +529,6 @@ class _CharacterTile extends ConsumerWidget {
                           onTap: openPosition,
                           tooltip: positionTip,
                         ),
-                        const SizedBox(width: 6),
-                        toggleBtn,
                         const SizedBox(width: 6),
                         deleteBtn,
                       ],
@@ -486,7 +544,6 @@ class _CharacterTile extends ConsumerWidget {
                       url: char.avatar,
                       name: characterDisplayName(context.l10n, char.name),
                       enabled: enabled,
-                      onTap: () => _pickFromLibrary(context, ref),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -499,6 +556,11 @@ class _CharacterTile extends ConsumerWidget {
                             children: [
                               Expanded(child: name),
                               const SizedBox(width: 4),
+                              _CharacterPickerButton(
+                                size: controlSize,
+                                onTap: onPick,
+                              ),
+                              const SizedBox(width: 4),
                               RoundIconBtn(
                                 Icons.location_on_outlined,
                                 size: controlSize,
@@ -507,8 +569,6 @@ class _CharacterTile extends ConsumerWidget {
                                 onTap: openPosition,
                                 tooltip: positionTip,
                               ),
-                              const SizedBox(width: 6),
-                              toggleBtn,
                               const SizedBox(width: 6),
                               deleteBtn,
                             ],
@@ -612,25 +672,30 @@ const _greyscale = ColorFilter.matrix(<double>[
 ]);
 
 /// 竖向头像:固定使用角色库的 832:1216 比例,不随提示词高度拉伸。
-/// 点它从灵感角色库挑人。
+/// 无图时只显示紧凑静态图标;角色选择由名称行旁的方形按钮负责。
 class _Avatar extends StatelessWidget {
-  const _Avatar({
-    required this.url,
-    required this.name,
-    required this.enabled,
-    required this.onTap,
-  });
+  const _Avatar({required this.url, required this.name, required this.enabled});
 
   final String? url;
   final String name;
   final bool enabled;
-  final VoidCallback onTap;
 
   static const width = 72.0;
 
   @override
   Widget build(BuildContext context) {
     final scheme = context.scheme;
+    if (url == null) {
+      return SizedBox.square(
+        key: const ValueKey('character-avatar-placeholder'),
+        dimension: 28,
+        child: Icon(
+          Icons.person_outline,
+          size: 20,
+          color: scheme.outlineVariant,
+        ),
+      );
+    }
     final slot = ColoredBox(
       color: context.skin.float
           ? scheme.surfaceContainerLow
@@ -646,14 +711,12 @@ class _Avatar extends StatelessWidget {
     final aspect = tagCategoryDef(TagCategory.character).previewAspect;
     Widget child = ClipRRect(
       borderRadius: BorderRadius.circular(8),
-      child: url == null
-          ? slot
-          : TagCardPreview(
-              url: url,
-              name: name,
-              decodeWidth: width,
-              placeholder: slot,
-            ),
+      child: TagCardPreview(
+        url: url!,
+        name: name,
+        decodeWidth: width,
+        placeholder: slot,
+      ),
     );
     if (!enabled) {
       child = Opacity(
@@ -661,16 +724,43 @@ class _Avatar extends StatelessWidget {
         child: ColorFiltered(colorFilter: _greyscale, child: child),
       );
     }
+    return SizedBox(
+      width: width,
+      child: AspectRatio(aspectRatio: aspect, child: child),
+    );
+  }
+}
+
+/// 与角色头像占位明确区分的方形选择入口,紧凑与常规卡片共用。
+class _CharacterPickerButton extends StatelessWidget {
+  const _CharacterPickerButton({required this.size, required this.onTap});
+
+  final double size;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.scheme;
     return Tooltip(
-      message: url == null
-          ? context.l10n.pickFromCharLibrary
-          : context.l10n.swapCharacter,
-      child: GestureDetector(
-        onTap: onTap,
-        behavior: HitTestBehavior.opaque,
-        child: SizedBox(
-          width: width,
-          child: AspectRatio(aspectRatio: aspect, child: child),
+      key: const ValueKey('character-picker-button'),
+      message: context.l10n.swapCharacter,
+      child: Material(
+        color: scheme.primaryContainer,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(9),
+          side: BorderSide(color: scheme.primary),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: SizedBox.square(
+            dimension: size,
+            child: Icon(
+              Icons.person_search_outlined,
+              size: 20,
+              color: scheme.onPrimaryContainer,
+            ),
+          ),
         ),
       ),
     );

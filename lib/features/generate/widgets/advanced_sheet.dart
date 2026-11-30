@@ -15,18 +15,25 @@ import '../../../l10n/l10n.dart';
 
 /// 高级设置 Sheet:分区滚动,底部「恢复默认 / 确认」固定。
 /// Sheet 内编辑草稿,确认才写回全局状态。
-Future<void> showAdvancedSheet(BuildContext context) {
+Future<void> showAdvancedSheet(
+  BuildContext context, {
+  VoidCallback? onApplied,
+}) {
   return showModalBottomSheet(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    builder: (context) =>
-        const FractionallySizedBox(heightFactor: .86, child: _AdvancedSheet()),
+    builder: (context) => FractionallySizedBox(
+      heightFactor: .86,
+      child: _AdvancedSheet(onApplied: onApplied),
+    ),
   );
 }
 
 class _AdvancedSheet extends ConsumerStatefulWidget {
-  const _AdvancedSheet();
+  const _AdvancedSheet({this.onApplied});
+
+  final VoidCallback? onApplied;
 
   @override
   ConsumerState<_AdvancedSheet> createState() => _AdvancedSheetState();
@@ -587,6 +594,7 @@ class _AdvancedSheetState extends ConsumerState<_AdvancedSheet> {
                             seed: randomSeed ? '' : seedCtrl.text.trim(),
                           ),
                         );
+                    widget.onApplied?.call();
                     Navigator.pop(context);
                   },
                   style: FilledButton.styleFrom(

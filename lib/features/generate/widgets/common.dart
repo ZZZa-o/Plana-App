@@ -530,6 +530,10 @@ class InfoNote extends StatelessWidget {
 Route<void> sharedAxisRoute(Widget page) =>
     MaterialPageRoute<void>(builder: (_) => page);
 
+/// 带结果的页面单独提供泛型版本,不影响大量不读取返回值的既有调用点。
+Route<T> sharedAxisResultRoute<T>(Widget page) =>
+    MaterialPageRoute<T>(builder: (_) => page);
+
 /// 参考图横条里的可选缩略图 —— Vibe / 角色参考 共用。
 /// 不带删除角标(移除统一走详情区按钮),长按由外层拖动排序接管。
 class RefThumb extends StatelessWidget {

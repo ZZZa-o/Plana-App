@@ -1,4 +1,5 @@
 import '../../core/util/log.dart';
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -283,6 +284,7 @@ class WorkspaceStore {
     'promptRaw',
     'negativePromptRaw',
     'sections',
+    'promptAsset',
     'characters',
     'promptPresetId',
     'vibes',

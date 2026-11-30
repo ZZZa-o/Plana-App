@@ -1,13 +1,11 @@
 /// 检查更新(只检查,不下载不安装)。
 ///
-/// 链路:Plana 后端 `/api/app/releases` 拿 release 列表 → 按语义化版本比 → 有新版就提示,
+/// 链路:本分支 GitHub Releases 拿 release 列表 → 按语义化版本比 → 有新版就提示,
 /// 用户点「下载新版」跳外部浏览器打开下载地址。**下载与安装交给浏览器和系统**,
 /// 本应用不碰 —— 所以既不需要 `REQUEST_INSTALL_PACKAGES`,也不需要 FileProvider,
 /// 更不需要自己校验安装包。
 ///
-/// 不直连 GitHub:国内经常连不上,匿名 API 每小时还只给 60 次。后端替我们读 GitHub
-/// Releases(缓存 10 分钟),最新正式版给的是后端的安装包直链(APK 搬在 R2 上),
-/// 点了直接下载,不用去 GitHub 页面。
+/// 更新来源与关于页的仓库一致,避免独立签名的分支下载上游安装包。
 library;
 
 import 'dart:async';
@@ -17,7 +15,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 
-import '../../core/net/backend_config.dart' show kDefaultBackendBase;
+import '../../core/app_info.dart' show kGithubRepo;
 import '../../core/store/prefs_store.dart';
 import '../../core/util/log.dart';
 import '../../l10n/l10n.dart';
@@ -46,7 +44,7 @@ class InstalledInfo {
   bool get isKnown => versionName.isNotEmpty;
 }
 
-/// GitHub 上的一条 release(经 Plana 后端转来,字段同 GitHub)。
+/// GitHub 上的一条 release。
 class GithubRelease {
   const GithubRelease({
     required this.tag,
@@ -79,7 +77,19 @@ class GithubRelease {
     final tag = j['tag_name'] as String?;
     final url = j['html_url'] as String?;
     if (tag == null || tag.isEmpty || url == null || url.isEmpty) return null;
-    final dl = (j['download_url'] as String?) ?? '';
+    var dl = (j['download_url'] as String?) ?? '';
+    final assets = j['assets'];
+    if (dl.isEmpty && assets is List) {
+      for (final asset in assets) {
+        if (asset is Map &&
+            asset['name'] is String &&
+            (asset['name'] as String).endsWith('-arm64-v8a.apk') &&
+            asset['browser_download_url'] is String) {
+          dl = asset['browser_download_url'] as String;
+          break;
+        }
+      }
+    }
     return GithubRelease(
       tag: tag,
       name: (j['name'] as String?) ?? '',
@@ -182,18 +192,18 @@ Future<InstalledInfo> installedInfo() async {
 
 /// 拉比 [current] 新的 release;没有则 null。
 ///
-/// 后端原样给 GitHub 的 `/releases` 列表(含预发布)而**不是** `/releases/latest` ——
+/// 使用 GitHub 的 `/releases` 列表(含预发布)而**不是** `/releases/latest` ——
 /// 后者会把预发布整个排除,还在 `1.0.0-beta.x` 上的用户就永远查不到东西。
 ///
 /// 非 200 一律抛 [UpdateException]。
 Future<GithubRelease?> fetchLatestRelease(
   String current, {
-  String base = kDefaultBackendBase,
+  String base = 'https://api.github.com',
 }) async {
   if (current.isEmpty) return null;
   try {
     final resp = await http
-        .get(Uri.parse('$base/api/app/releases'))
+        .get(Uri.parse('$base/repos/$kGithubRepo/releases?per_page=20'))
         .timeout(const Duration(seconds: 15));
     if (resp.statusCode != 200) {
       throw UpdateException(l10nNow.updateHttpFailed(resp.statusCode));

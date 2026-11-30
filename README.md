@@ -7,17 +7,30 @@
 **NovelAI 第三方 Android 客户端** —— 更舒适的 AI 绘图移动创作端
 
 [![License](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
-[![Release](https://img.shields.io/github/v/release/mc5024/Plana-App?label=release)](https://github.com/mc5024/Plana-App/releases)
+[![Release](https://img.shields.io/github/v/release/ZZZa-o/Plana-App?label=release)](https://github.com/ZZZa-o/Plana-App/releases)
 [![Android](https://img.shields.io/badge/Android-7.0%2B-3ddc84?logo=android&logoColor=white)](#构建)
 [![Flutter](https://img.shields.io/badge/built%20with-Flutter-02569B?logo=flutter&logoColor=white)](https://flutter.dev)
 
-[![下载最新版 APK](https://img.shields.io/github/v/release/mc5024/Plana-App?label=%E4%B8%8B%E8%BD%BD%20APK&style=for-the-badge&logo=android&logoColor=white&color=3ddc84)](https://github.com/mc5024/Plana-App/releases/latest)
+[![下载最新版 APK](https://img.shields.io/github/v/release/ZZZa-o/Plana-App?label=%E4%B8%8B%E8%BD%BD%20APK&style=for-the-badge&logo=android&logoColor=white&color=3ddc84)](https://github.com/ZZZa-o/Plana-App/releases/latest)
 
 **简体中文** · [English](README.en.md)
 
 </div>
 
 ---
+
+## 本分支 v1.2.6
+
+- 底栏「图片」更名为「串库」，集中保存画师串和完整画面描述。
+- 画师串模块合入主提示词的编辑、分区、负面词与图库参数回填功能。
+- 提示词方案独立于角色，可保存、选择动作、场景、构图、光线等完整描述；随画布保存与恢复。
+- 串库编辑器单击正常输入，双击进入 Plana 分词编辑器，返回后保留原文草稿。
+- 发布 arm64 Release APK，启用 R8、资源裁剪、图标裁剪及调试符号分离，保留精简 ONNX Runtime。
+- 应用更新与源码入口指向本分支 Releases，避免下载不同签名的上游安装包。
+
+本分支使用独立发布签名，不能直接覆盖安装上游官方 APK。已有官方版用户请先导出备份，再安装本分支并导入。
+
+上游源码：[mc5024/Plana-App](https://github.com/mc5024/Plana-App)。
 
 ## 亮点
 
@@ -89,11 +102,11 @@ QQ 群:**1078261982**
 
 加入 QQ 群并不能获得 Bot 授权,不过欢迎在群内反馈建议。
 
-Bug 与功能建议走 [Issues](https://github.com/mc5024/Plana-App/issues)。
+Bug 与功能建议走 [Issues](https://github.com/ZZZa-o/Plana-App/issues)。
 
 ## 构建
 
-要求 Dart SDK ^3.12.2(Flutter 3.44 起);Android 7.0(API 24)以上,compileSdk 36(灵动岛进度需要)。
+本分支发布构建使用 Flutter 3.50.1（Dart 3.14.0）、Android SDK 36 和 NDK 28.2.13676358；支持 Android 7.0（API 24）以上。
 
 ```bash
 flutter pub get

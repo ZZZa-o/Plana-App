@@ -31,6 +31,8 @@ typedef LibraryPick = ({PickedChar? tag, CodexFavorite? codex});
 /// 灵感库面板选中的全部,按勾选的先后(跨分类、跨标签库与法典)。
 typedef LibraryPicks = List<LibraryPick>;
 
+const _artistStringKey = '__artist_string__';
+
 /// 创作页灵感库面板给哪几类标签库(法典另算):灵感页页签里除「其他」以外的
 /// 全部分类,含自定义类别,顺序同灵感页。「存到灵感库」也只给这几类,存进
 /// 「其他」在面板里就选不到了。
@@ -64,23 +66,41 @@ Future<List<PickedChar>?> showCharPickSheet(
 Future<LibraryPicks?> showLibraryPickSheet(BuildContext context) =>
     _showPickSheet(context, library: true, max: 99);
 
+/// 从画师串方块进入的二级选择页,仅显示画师串。
+Future<PickedChar?> showArtistStringPickSheet(BuildContext context) async {
+  final picks = await _showPickSheet(
+    context,
+    library: true,
+    max: 1,
+    artistOnly: true,
+  );
+  return picks == null || picks.isEmpty ? null : picks.first.tag;
+}
+
 Future<LibraryPicks?> _showPickSheet(
   BuildContext context, {
   required bool library,
   required int max,
+  bool artistOnly = false,
 }) => showModalBottomSheet<LibraryPicks>(
   context: context,
   isScrollControlled: true,
   useSafeArea: true,
-  builder: (_) => _PickSheet(library: library, max: max),
+  builder: (_) =>
+      _PickSheet(library: library, max: max, artistOnly: artistOnly),
 );
 
 class _PickSheet extends ConsumerStatefulWidget {
-  const _PickSheet({required this.library, required this.max});
+  const _PickSheet({
+    required this.library,
+    required this.max,
+    this.artistOnly = false,
+  });
 
   /// true = 整个灵感库(可切分类 + 法典收藏);false = 只选角色。
   final bool library;
   final int max;
+  final bool artistOnly;
 
   @override
   ConsumerState<_PickSheet> createState() => _PickSheetState();
@@ -93,14 +113,24 @@ class _PickSheetState extends ConsumerState<_PickSheet> {
   String get _prefKey => widget.library ? 'libraryPick' : 'charPick';
 
   /// 打开时落在哪一页(webId / [kCodexTabKey]):上次停的那页,没有就是
-  /// 灵感库面板落画风、选角色落角色。
-  late final String _startKey =
-      ref.read(uiPrefsProvider).lastPages[_prefKey] ??
-      (widget.library ? 'artist-style' : 'character');
+  /// 灵感库面板落画师串、选角色落角色。
+  late final String _startKey = widget.artistOnly
+      ? _artistStringKey
+      : ref.read(uiPrefsProvider).lastPages[_prefKey] ??
+            (widget.library ? _artistStringKey : 'character');
 
   /// 面板的页;选角色不列法典收藏(那边只认标签库条目)。
-  List<String> _keys(TagLibraryState lib) =>
-      _panelKeys(lib, codex: widget.library);
+  List<String> _keys(TagLibraryState lib) => widget.library
+      ? widget.artistOnly
+            ? const [_artistStringKey]
+            : [
+                _artistStringKey,
+                ..._panelKeys(
+                  lib,
+                  codex: true,
+                ).where((key) => tagCategoryByWebId(key) != TagCategory.artist),
+              ]
+      : _panelKeys(lib, codex: false);
 
   /// 面板每类一页,左右滑切换;顶栏页签跟着翻页位置走。
   PageController? _pc;
@@ -150,6 +180,7 @@ class _PickSheetState extends ConsumerState<_PickSheet> {
 
   void _toggle(TagEntry e, String? preview) {
     final LibraryPick pick = (tag: (entry: e, preview: preview), codex: null);
+    if (e.category == TagCategory.artist) return _done([pick]);
     if (!_multi) return _done([pick]);
     _flip(_tagKey(e), pick);
   }
@@ -189,10 +220,15 @@ class _PickSheetState extends ConsumerState<_PickSheet> {
   }
 
   String? _validFilter(TagCategory cat, TagLibraryState lib) {
-    final filter = _filters[_keyOf(cat)];
+    final filter = _filters[_searchKey(cat)];
     if (filter == null || filter == TagFilterChips.favorites) return filter;
     return lib.knownTags(cat).contains(filter) ? filter : null;
   }
+
+  String _searchKey(TagCategory cat) =>
+      widget.library && cat == TagCategory.artist
+      ? _artistStringKey
+      : _keyOf(cat);
 
   /// 我的:自建 / 我发布的在前,收藏来的在后。组内画风按编号自然序
   /// (A1 < A2 < A10),其余最新在前,各自同灵感页的默认排法。
@@ -201,7 +237,7 @@ class _PickSheetState extends ConsumerState<_PickSheet> {
     TagLibraryState lib,
     List<TagEntry>? pub,
   ) {
-    final q = _queryOf(_keyOf(cat));
+    final q = _queryOf(_searchKey(cat));
     final filter = _validFilter(cat, lib);
     final list = [
       for (final e in mergeMineTags(
@@ -290,7 +326,9 @@ class _PickSheetState extends ConsumerState<_PickSheet> {
   Widget _tabs(TagLibraryState lib) {
     final keys = _keys(lib);
     final pc = _controller(keys);
-    String label(String k) => k == kCodexTabKey
+    String label(String k) => k == _artistStringKey
+        ? '画师串'
+        : k == kCodexTabKey
         ? codexTabLabel()
         : tagCategoryDef(tagCategoryByWebId(k)!).label;
 
@@ -322,7 +360,11 @@ class _PickSheetState extends ConsumerState<_PickSheet> {
   /// 一页:搜索 + 标签筛选(法典收藏没有)+ 网格。
   Widget _page(String key, TagLibraryState lib) {
     final scheme = context.scheme;
-    final cat = key == kCodexTabKey ? null : tagCategoryByWebId(key);
+    final cat = key == kCodexTabKey
+        ? null
+        : key == _artistStringKey
+        ? TagCategory.artist
+        : tagCategoryByWebId(key);
     return Column(
       key: ValueKey(key),
       children: [
@@ -352,7 +394,8 @@ class _PickSheetState extends ConsumerState<_PickSheet> {
           TagFilterChips(
             tags: lib.knownTags(cat),
             filter: _validFilter(cat, lib),
-            onChanged: (filter) => setState(() => _filters[key] = filter),
+            onChanged: (filter) =>
+                setState(() => _filters[_searchKey(cat)] = filter),
             onManageTags: () => showTagPoolSheet(context, ref, cat),
             edge: _pad,
           ),
@@ -369,7 +412,7 @@ class _PickSheetState extends ConsumerState<_PickSheet> {
     if (list.isEmpty) {
       return _empty(
         def.icon,
-        _queryOf(_keyOf(cat)).isEmpty && _validFilter(cat, lib) == null
+        _queryOf(_searchKey(cat)).isEmpty && _validFilter(cat, lib) == null
             ? context.l10n.noneYetInCat(def.label)
             : context.l10n.noMatchingInCat(def.label),
       );

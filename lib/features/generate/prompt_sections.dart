@@ -8,6 +8,7 @@ import '../editor/editor_models.dart'
         stripFolds,
         topLevelUnits;
 import '../inspiration/tag_models.dart' show TagCategory, TagEntry;
+import '../prompt_assets/prompt_asset_data.dart';
 import 'models.dart';
 
 /// 主提示词分区的纯函数:拼接、计数口径、列表整理。状态写入在 GenerateNotifier
@@ -213,6 +214,7 @@ GenerateState importPromptsInto(
       : negative;
   return s.copyWith(
     prompt: pos,
+    promptAsset: mode == SectionImport.clear ? null : s.promptAsset,
     promptRaw: pos == s.prompt ? s.promptRaw : '',
     negativePrompt: neg,
     negativePromptRaw: neg == s.negativePrompt ? s.negativePromptRaw : '',
@@ -250,20 +252,21 @@ String _joinDrafts(
 /// [GenerateState.composedSections],它们来自的灵感库条目记在
 /// [GenerateState.usedEntries]。没有分区原样返回。
 GenerateState composeSections(GenerateState s) {
-  if (s.sections.isEmpty) {
+  final sections = [...s.sections, ?s.promptAsset];
+  if (sections.isEmpty) {
     return s.composedSections.isEmpty && s.usedEntries.isEmpty
         ? s
         : s.copyWith(composedSections: const [], usedEntries: const []);
   }
-  final pos = joinSections(s.sections, s.prompt, positive: true);
-  final neg = joinSections(s.sections, s.negativePrompt, positive: false);
+  final pos = joinSections(sections, s.prompt, positive: true);
+  final neg = joinSections(sections, s.negativePrompt, positive: false);
   final posDraft = _joinDrafts(
-    s.sections,
+    sections,
     pickEditorText(s.promptRaw, s.prompt),
     positive: true,
   );
   final negDraft = _joinDrafts(
-    s.sections,
+    sections,
     pickEditorText(s.negativePromptRaw, s.negativePrompt),
     positive: false,
   );
@@ -276,13 +279,14 @@ GenerateState composeSections(GenerateState s) {
     promptRaw: draft(posDraft, pos),
     negativePromptRaw: draft(negDraft, neg),
     sections: const [],
+    promptAsset: null,
     usedEntries: {
-      for (final x in s.sections)
+      for (final x in sections)
         if (!x.isMain && x.enabled && _clean(x.positive).isNotEmpty)
           ...x.sources,
     }.toList(),
     composedSections: [
-      for (final x in _withMain(s.sections))
+      for (final x in _withMain(sections))
         if (x.isMain)
           PromptSection(
             id: kMainSectionId,
@@ -298,6 +302,42 @@ GenerateState composeSections(GenerateState s) {
             negative: _clean(x.negative),
             artist: x.artist,
           ),
+    ],
+  );
+}
+
+/// 旧工作区的当前角色方案迁到画布;历史图库快照仍按原格式读取。
+GenerateState unbindLegacyPromptAssets(GenerateState s) {
+  if (!s.characters.any(
+    (c) =>
+        c.promptAssetId.isNotEmpty ||
+        c.promptAssetPositive.isNotEmpty ||
+        c.promptAssetNegative.isNotEmpty,
+  )) {
+    return s;
+  }
+  final selected = s.characters.where((c) => c.enabled).firstOrNull;
+  final asset =
+      s.promptAsset ??
+      (selected != null && selected.promptAssetId.isNotEmpty
+          ? PromptSection(
+              id: selected.promptAssetId,
+              name: selected.promptAssetName,
+              positive: selected.promptAssetPositive,
+              negative: selected.promptAssetNegative,
+              sources: [selected.promptAssetId],
+            )
+          : null);
+  return s.copyWith(
+    promptAsset: asset,
+    characters: [
+      for (final c in s.characters)
+        c.copyWith(
+          promptAssetId: '',
+          promptAssetName: '',
+          promptAssetPositive: '',
+          promptAssetNegative: '',
+        ),
     ],
   );
 }
@@ -319,6 +359,7 @@ GenerateState importSectionsInto(
     final main = rows.where((x) => x.isMain).firstOrNull;
     return s.copyWith(
       prompt: main?.positive ?? '',
+      promptAsset: null,
       promptRaw: '',
       negativePrompt: mainNegative,
       negativePromptRaw: mainNegative == null ? null : '',
@@ -410,7 +451,16 @@ List<PromptSection> normalizeSections(List<PromptSection> list) {
     }
     out.add(s);
   }
-  return out;
+  var artistSelected = false;
+  return [
+    for (final s in out)
+      if (!s.artist || !s.enabled)
+        s
+      else if (!artistSelected)
+        (artistSelected = true, s).$2
+      else
+        s.copyWith(enabled: false),
+  ];
 }
 
 /// 整段的词都标成禁用(`~tag~`)。折叠先摊开:折叠单元套不了禁用。
@@ -531,13 +581,22 @@ List<PromptSection> withEntrySections(
   final out = list.isEmpty ? [const PromptSection.main()] : [...list];
   final have = tokenizeSet(joinSections(out, mainPrompt, positive: true));
   for (final e in entries) {
-    final rawPos = e.positive.trim(), rawNeg = e.negative.trim();
+    final meta = PromptAssetMeta.fromEntry(e);
+    final rawPos = pickEditorText(meta.positiveRaw, e.positive).trim();
+    final rawNeg = pickEditorText(meta.negativeRaw, e.negative).trim();
     if (rawPos.isEmpty && rawNeg.isEmpty) continue;
     final pos = outputOf(rawPos), neg = outputOf(rawNeg);
     final name = e.name.trim();
     final same = out.indexWhere(
       (s) => !s.isMain && s.name.trim() == name && s.positive.trim() == pos,
     );
+    if (e.category == TagCategory.artist) {
+      for (var i = 0; i < out.length; i++) {
+        if (!out[i].isMain && out[i].artist) {
+          out[i] = out[i].copyWith(enabled: i == same);
+        }
+      }
+    }
     if (same >= 0) {
       out[same] = out[same].copyWith(
         enabled: true,
@@ -546,7 +605,11 @@ List<PromptSection> withEntrySections(
       continue;
     }
     final toks = tokenizeSet(pos);
-    if (toks.isNotEmpty && have.containsAll(toks)) continue;
+    if (e.category != TagCategory.artist &&
+        toks.isNotEmpty &&
+        have.containsAll(toks)) {
+      continue;
+    }
     have.addAll(toks);
     final sec = PromptSection(
       id: newId(),

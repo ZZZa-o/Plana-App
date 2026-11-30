@@ -6,6 +6,7 @@ import '../../core/store/app_stores.dart';
 import '../editor/editor_models.dart' show draftOf, outputOf, pickEditorText;
 import '../inspiration/tag_models.dart'
     show TagEntry, appendTagNegatives, tagCategoryDef;
+import '../prompt_assets/prompt_asset_data.dart';
 import '../vibe_library/naiv4vibe_codec.dart' show kModelToEncodingKey;
 import 'canvas_state.dart';
 import 'char_position.dart';
@@ -37,13 +38,13 @@ class GenerateNotifier extends Notifier<GenerateState> {
     listenSelf((_, next) {
       ref.read(canvasWorkspaceProvider.notifier).record(next, idSeq: _idSeq);
     });
-    return ws.initial ?? GenerateState.initial();
+    return unbindLegacyPromptAssets(ws.initial ?? GenerateState.initial());
   }
 
   /// 换上另一张画布的那组内容;张数、循环档、面板开合等全局设置原样不动。
   void applyCanvas(CanvasPrompts prompts) {
     if (CanvasPrompts.of(state).sameAs(prompts)) return;
-    state = prompts.applyTo(state);
+    state = unbindLegacyPromptAssets(prompts.applyTo(state));
   }
 
   /// 把全局设置整份换回 [s],当前画布的内容不动(撤销一次整体写入时用,
@@ -108,6 +109,7 @@ class GenerateNotifier extends Notifier<GenerateState> {
     final c = CharacterPrompt(
       id: _newId(),
       name: '角色 ${state.characters.length + 1}',
+      enabled: !state.characters.any((c) => c.enabled),
       position: _spawnPos(),
     );
     state = state.copyWith(characters: [...state.characters, c]);
@@ -134,6 +136,7 @@ class GenerateNotifier extends Notifier<GenerateState> {
           name: it.name,
           positive: it.positive,
           negative: it.negative,
+          enabled: ![...state.characters, ...add].any((c) => c.enabled),
           position: _spawnPos([...state.characters, ...add]),
         ),
       );
@@ -146,7 +149,50 @@ class GenerateNotifier extends Notifier<GenerateState> {
   /// 整体替换角色卡。**连 id 一起保留**,不重新发号 —— 重新发号会让编辑器里开着的
   /// 那张卡因为找不到原 id 而失焦。
   void replaceCharacters(List<CharacterPrompt> chars) {
-    state = state.copyWith(characters: List.of(chars));
+    final first = chars.indexWhere((c) => c.enabled);
+    final selected = first < 0 && chars.isNotEmpty ? 0 : first;
+    state = state.copyWith(
+      characters: [
+        for (var i = 0; i < chars.length; i++)
+          chars[i].copyWith(enabled: i == selected),
+      ],
+    );
+  }
+
+  /// 方块单选角色:enabled 继续作为兼容存档字段,但任何时刻最多一张启用。
+  void selectCharacter(String id) {
+    if (!state.characters.any((c) => c.id == id)) return;
+    state = state.copyWith(
+      characters: [
+        for (final c in state.characters) c.copyWith(enabled: c.id == id),
+      ],
+    );
+  }
+
+  void selectPromptAsset(TagEntry? entry) {
+    final meta = PromptAssetMeta.fromEntry(entry);
+    state = state.copyWith(
+      promptAsset: entry == null
+          ? null
+          : PromptSection(
+              id: entry.id,
+              name: entry.name,
+              positive: entry.positive,
+              negative: entry.negative,
+              positiveRaw: meta.positiveRaw,
+              negativeRaw: meta.negativeRaw,
+              sources: [entry.id],
+            ),
+    );
+  }
+
+  void selectArtistSection(String id) {
+    if (!state.sections.any((s) => s.id == id && s.artist)) return;
+    state = state.copyWith(
+      sections: normalizeSections([
+        for (final s in _rows) s.artist ? s.copyWith(enabled: s.id == id) : s,
+      ]),
+    );
   }
 
   void updateCharacter(
@@ -192,9 +238,11 @@ class GenerateNotifier extends Notifier<GenerateState> {
   }
 
   void removeCharacter(String id) {
-    state = state.copyWith(
-      characters: state.characters.where((c) => c.id != id).toList(),
-    );
+    final remaining = state.characters.where((c) => c.id != id).toList();
+    if (remaining.isNotEmpty && !remaining.any((c) => c.enabled)) {
+      remaining[0] = remaining[0].copyWith(enabled: true);
+    }
+    state = state.copyWith(characters: remaining);
   }
 
   void clearCharacters() => state = state.copyWith(characters: const []);
@@ -216,6 +264,7 @@ class GenerateNotifier extends Notifier<GenerateState> {
           name: '角色 ${base.length + 1}',
           positive: c.positive,
           negative: c.negative,
+          enabled: !base.any((x) => x.enabled),
           // 导入带来的站位优先;没有(元数据里没坐标)就照官方挑一个空格
           position: c.position ?? _spawnPos(base),
         ),
@@ -251,6 +300,7 @@ class GenerateNotifier extends Notifier<GenerateState> {
           name: c.name.isNotEmpty ? c.name : '角色 ${base.length + 1}',
           positive: c.positive,
           negative: c.negative,
+          enabled: !base.any((x) => x.enabled),
           position: _spawnPos(base),
           avatar: c.avatar,
           source: c.source,
@@ -846,6 +896,9 @@ class GenerateNotifier extends Notifier<GenerateState> {
   /// 只换负面:各格负面清空,格子留着。
   void replacePrompts({String? positive, String? negative}) {
     setPrompts(positive: positive, negative: negative);
+    if (positive != null && state.promptAsset != null) {
+      state = state.copyWith(promptAsset: null);
+    }
     if (state.sections.isEmpty) return;
     if (positive != null) {
       state = state.copyWith(sections: const []);
@@ -969,7 +1022,12 @@ class GenerateNotifier extends Notifier<GenerateState> {
     state = state.copyWith(
       sections: normalizeSections([
         for (final s in _rows)
-          if (s.id == id) s.copyWith(name: name, enabled: enabled) else s,
+          if (s.id == id)
+            s.copyWith(name: name, enabled: enabled)
+          else if (enabled == true && s.artist)
+            s.copyWith(enabled: false)
+          else
+            s,
       ]),
     );
   }

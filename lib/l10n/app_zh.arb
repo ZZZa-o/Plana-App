@@ -13,6 +13,7 @@
   "generate": "生成",
   "model": "模型",
   "prompt": "提示词",
+  "artistString": "画师串",
   "positivePrompt": "正向提示词",
   "negativePrompt": "负向提示词",
   "characterPrompts": "角色提示词",
@@ -153,6 +154,7 @@
   "shrinkToLimit": "缩到上限",
   "shrinkToFree": "缩到免费",
   "promptPresets": "提示词预设",
+  "promptSchemes": "提示词方案",
   "promptPresetsHelp": "生成时自动拼进正/负提示词,不占用输入框。V5 与 4.5 各有一套档。",
   "sectionSampling": "采样",
   "sectionAdjust": "修正",
@@ -1741,5 +1743,5 @@
   "naiStateSecurity": "安全事件",
   "naiStateIssue": "异常",
   "naiStatusDetails": "详情",
-  "tabImages": "图片"
+  "tabImages": "串库"
 }

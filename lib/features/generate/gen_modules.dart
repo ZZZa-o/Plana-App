@@ -355,10 +355,7 @@ List<CharacterPrompt> _withinCharCap(
 List<CharacterPrompt> countedCharacters(GenerateState s, GenModuleSettings ms) {
   if (!ms.isVisibleFor(GenModule.character, s.params.model)) return const [];
   // take:超出上限的启用卡不进载荷(见 stripHiddenModules),读数也不许算它们。
-  return s.characters
-      .where((c) => c.enabled)
-      .take(maxCharactersOf(s.params.model))
-      .toList();
+  return s.characters.where((c) => c.enabled).take(1).toList();
 }
 
 const _key = 'gen_modules';

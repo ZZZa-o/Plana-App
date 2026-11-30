@@ -51,7 +51,8 @@ Map<String, dynamic> buildBotParams(
   final isV5 = model.startsWith('nai-diffusion-5');
 
   final chars = s.characters
-      .where((c) => c.enabled && c.positive.trim().isNotEmpty)
+      .where((c) => c.enabled && c.generationPositive.trim().isNotEmpty)
+      .take(1)
       .toList();
 
   // 局部重绘只发裁切那块:站位换算进发送框(同直连),以自由坐标串发 ——
@@ -74,7 +75,7 @@ Map<String, dynamic> buildBotParams(
           characters: [
             for (var i = 0; i < chars.length; i++)
               AutoTextChar(
-                prompt: chars[i].positive,
+                prompt: chars[i].generationPositive,
                 center: switch (resolveCharacterCenter(positions[i])) {
                   final v? => (x: v.x, y: v.y),
                   _ => null,
@@ -110,7 +111,7 @@ Map<String, dynamic> buildBotParams(
       'straightAlpha': straightAlpha,
       'tagHintTransparentBackground': anyPromptHasTransparentBackground(
         promptText,
-        [for (final c in chars) c.positive],
+        [for (final c in chars) c.generationPositive],
       ),
     },
     if (img2img?.upscaledEnhance == true) 'upscaledEnhance': true,
@@ -123,8 +124,8 @@ Map<String, dynamic> buildBotParams(
       for (var i = 0; i < chars.length; i++)
         {
           'enabled': true,
-          'positive': chars[i].positive.trim(),
-          'negative': chars[i].negative.trim(),
+          'positive': chars[i].generationPositive.trim(),
+          'negative': chars[i].generationNegative.trim(),
           'position': positions[i],
         },
     ],

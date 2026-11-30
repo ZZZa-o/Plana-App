@@ -91,6 +91,7 @@ Future<EncodedState> encodeGenerateState(
       'negativePromptRaw': s.negativePromptRaw,
     // 主提示词分区:没分区就不写(生成快照里已拼进 prompt,也不会带这个键)
     if (s.sections.isNotEmpty) 'sections': encodeSections(s.sections),
+    if (s.promptAsset case final asset?) 'promptAsset': encodeSections([asset]),
     if (s.usedEntries.isNotEmpty) 'usedEntries': s.usedEntries,
     'characters': [
       for (final c in s.characters)
@@ -106,6 +107,13 @@ Future<EncodedState> encodeGenerateState(
           'activeTab': c.activeTab.name,
           if (c.avatar != null) 'avatar': c.avatar,
           if (c.source != null) 'source': c.source,
+          if (c.promptAssetId.isNotEmpty) 'promptAssetId': c.promptAssetId,
+          if (c.promptAssetName.isNotEmpty)
+            'promptAssetName': c.promptAssetName,
+          if (c.promptAssetPositive.isNotEmpty)
+            'promptAssetPositive': c.promptAssetPositive,
+          if (c.promptAssetNegative.isNotEmpty)
+            'promptAssetNegative': c.promptAssetNegative,
         },
     ],
     'vibes': vibes,
@@ -293,6 +301,18 @@ Future<GenerateState> decodeGenerateState(
               _enumByName(CharTab.values, e['activeTab']) ?? CharTab.positive,
           avatar: e['avatar'] is String ? e['avatar'] as String : null,
           source: e['source'] is String ? e['source'] as String : null,
+          promptAssetId: e['promptAssetId'] is String
+              ? e['promptAssetId'] as String
+              : '',
+          promptAssetName: e['promptAssetName'] is String
+              ? e['promptAssetName'] as String
+              : '',
+          promptAssetPositive: e['promptAssetPositive'] is String
+              ? e['promptAssetPositive'] as String
+              : '',
+          promptAssetNegative: e['promptAssetNegative'] is String
+              ? e['promptAssetNegative'] as String
+              : '',
         ),
       );
     }
@@ -537,6 +557,21 @@ Future<GenerateState> decodeGenerateState(
     params = params.copyWith(useCoords: migrated.useCoords);
   }
 
+  // 旧版本允许多选角色;新界面以卡片方块单选。保留全部内容,只把列表首个
+  // 启用项设为当前角色,与旧版请求顺序一致。
+  final firstEnabled = characters.indexWhere((c) => c.enabled);
+  final selectedCharacter = firstEnabled < 0 && characters.isNotEmpty
+      ? 0
+      : firstEnabled;
+  if (characters.where((c) => c.enabled).length > 1 ||
+      (firstEnabled < 0 && characters.isNotEmpty)) {
+    for (var i = 0; i < characters.length; i++) {
+      if (characters[i].enabled != (i == selectedCharacter)) {
+        characters[i] = characters[i].copyWith(enabled: i == selectedCharacter);
+      }
+    }
+  }
+
   return GenerateState(
     promptPresetId: j['promptPresetId'] is String
         ? j['promptPresetId'] as String
@@ -550,6 +585,7 @@ Future<GenerateState> decodeGenerateState(
         ? j['negativePromptRaw'] as String
         : '',
     sections: decodeSections(j['sections']),
+    promptAsset: decodeSections(j['promptAsset']).firstOrNull,
     usedEntries: _strings(j['usedEntries']),
     characters: characters,
     vibes: vibes,

@@ -12,7 +12,9 @@ import '../../core/theme/editor_theme.dart';
 import '../../core/ui/ime_shift_select.dart';
 import '../generate/generate_state.dart';
 import '../generate/models.dart' show PromptSection;
-import '../generate/widgets/common.dart' show hintSnack;
+import '../generate/style_recipes.dart' show recipeOf;
+import '../generate/widgets/advanced_sheet.dart' show showAdvancedSheet;
+import '../generate/widgets/common.dart' show hintSnack, sharedAxisResultRoute;
 import 'data/suggestions.dart';
 import 'data/tag_completion.dart';
 import 'data/tag_favorites.dart';
@@ -33,6 +35,8 @@ import '../../core/util/haptics.dart';
 import 'chrome_scroll.dart';
 import '../../l10n/l10n.dart';
 import '../generate/display_names.dart';
+import '../inspiration/tag_models.dart' show StyleRecipe, TagCategory;
+import '../prompt_assets/prompt_asset_editor_page.dart';
 
 /// 提示词编辑器。正文有两种形态,底栏一键切,选择记在编辑器设置里:
 ///
@@ -50,6 +54,9 @@ class EditorPage extends ConsumerStatefulWidget {
     required this.positive,
     this.charId,
     this.sectionId,
+    this.standalone = false,
+    this.initialPositive = '',
+    this.initialNegative = '',
   });
 
   final bool positive;
@@ -59,6 +66,11 @@ class EditorPage extends ConsumerStatefulWidget {
 
   /// 编辑目标是主提示词的某个分区(见 PromptSection);与 [charId] 互斥。
   final String? sectionId;
+
+  /// 独立素材编辑会话:复用 Plana UI,但不回写创作页。
+  final bool standalone;
+  final String initialPositive;
+  final String initialNegative;
 
   @override
   ConsumerState<EditorPage> createState() => _EditorPageState();
@@ -121,6 +133,7 @@ class _EditorPageState extends ConsumerState<EditorPage>
   bool _chipPlacing = false;
   double _chipMult = 1.0; // 芯片模式批量面板的统一数值权重读数
   String? _charName; // 编辑角色 / 分区时的名字(顶栏标题);主提示词会话为 null
+  StyleRecipe? _artistRecipeDraft;
 
   /// 滚动正文时收起顶栏与权重面板(见 [_onContentScroll])。补全条不收:
   /// 它只在打字时出现,而打字本身就会把这里放回来。
@@ -164,6 +177,18 @@ class _EditorPageState extends ConsumerState<EditorPage>
     // 增强模式的后端翻译通道:回填到货即刷新注音。
     _transSvc = ref.read(tagTranslationServiceProvider);
     _transSvc.addListener(_refreshAnnotations);
+    if (widget.standalone) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _notifier.loadStandalone(
+          positive: widget.initialPositive,
+          negative: widget.initialNegative,
+          startPositive: widget.positive,
+          sessionKey: DateTime.now().microsecondsSinceEpoch.toString(),
+        );
+      });
+      return;
+    }
     // 编辑目标进页面即钉死。角色名只读一次:名字是 app 内部写的
     // (自动编号 / 导入带入),会话中不会变,不必挂 watch。
     final id = widget.charId;
@@ -319,6 +344,31 @@ class _EditorPageState extends ConsumerState<EditorPage>
   }
 
   void _save() => _notifier.flushWriteBack();
+
+  void _finishStandalone() {
+    _notifier.flushWriteBack();
+    Navigator.of(context).pop<(String, String)>((
+      _notifier.draftPositive(),
+      _notifier.draftNegative(),
+    ));
+    _dismissKeyboard();
+  }
+
+  Future<void> _saveToArtistString() async {
+    final notifier = _notifier;
+    await Navigator.of(context).push<bool>(
+      sharedAxisResultRoute<bool>(
+        PromptAssetEditorPage(
+          category: TagCategory.artist,
+          initialPositive: notifier.outputPositive(),
+          initialNegative: notifier.outputNegative(),
+          initialPositiveRaw: notifier.draftPositive(),
+          initialNegativeRaw: notifier.draftNegative(),
+          initialRecipe: _artistRecipeDraft,
+        ),
+      ),
+    );
+  }
 
   bool _hasCjk(String s) => s.runes.any((r) => r >= 0x4E00 && r <= 0x9FFF);
 
@@ -754,6 +804,21 @@ class _EditorPageState extends ConsumerState<EditorPage>
       barrierColor: Colors.black.withValues(alpha: .18),
       builder: (ctx) =>
           Theme(data: editorTheme(ctx), child: const EditorSettingsSheet()),
+    );
+    if (mounted && !_chipMode) _focus.requestFocus();
+  }
+
+  Future<void> _openAdvancedSettings() async {
+    _focus.unfocus();
+    await showAdvancedSheet(
+      context,
+      onApplied: () {
+        if (!mounted) return;
+        setState(
+          () =>
+              _artistRecipeDraft = recipeOf(ref.read(generateProvider).params),
+        );
+      },
     );
     if (mounted && !_chipMode) _focus.requestFocus();
   }
@@ -1730,12 +1795,15 @@ class _EditorPageState extends ConsumerState<EditorPage>
           // 托盘展开着时返回键先收托盘;芯片模式选中着东西时先退选(形态本身
           // 是常驻偏好,不该被返回键改掉)。收完再按一次才离开编辑器
           canPop:
+              !widget.standalone &&
               !_trayOpen &&
               !(settings.chipMode && (_chipSel.isNotEmpty || _chipPlacing)),
           onPopInvokedWithResult: (didPop, _) {
             if (didPop) {
               _save();
               _dismissKeyboard(); // 系统返回手势也走这里,不能只挂在返回按钮上
+            } else if (widget.standalone) {
+              _finishStandalone();
             } else if (_trayOpen) {
               setState(() => _trayOpen = false);
             } else if (_chipPlacing) {
@@ -1767,13 +1835,26 @@ class _EditorPageState extends ConsumerState<EditorPage>
                         sectionId: widget.charId == null
                             ? widget.sectionId
                             : null,
+                        onSaveArtistString:
+                            !widget.standalone &&
+                                widget.charId == null &&
+                                widget.sectionId == null
+                            ? _saveToArtistString
+                            : null,
                         onBack: () {
+                          if (widget.standalone) {
+                            _finishStandalone();
+                            return;
+                          }
                           // 先收键盘再出栈:让退场动画一开始就是完整半屏,
                           // 不是「键盘收一半、页面滑一半」两段各走各的
                           _dismissKeyboard();
                           Navigator.of(context).maybePop();
                         },
                         onSettings: _openSettings,
+                        onAdvancedSettings: widget.standalone
+                            ? null
+                            : _openAdvancedSettings,
                       ),
                     ),
                   ),
@@ -2060,10 +2141,7 @@ class _BodyLayout extends MultiChildLayoutDelegate {
         height: math.max(0.0, size.height - floor),
       ),
     );
-    final pill = layoutChild(
-      _BodySlot.expandPill,
-      BoxConstraints.loose(size),
-    );
+    final pill = layoutChild(_BodySlot.expandPill, BoxConstraints.loose(size));
     positionChild(_BodySlot.content, Offset.zero);
     positionChild(_BodySlot.bottom, Offset(0, size.height - keyboard - bottom));
     positionChild(

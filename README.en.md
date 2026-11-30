@@ -7,11 +7,11 @@
 **A third-party NovelAI client for Android** — a more comfortable mobile workspace for AI image generation
 
 [![License](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
-[![Release](https://img.shields.io/github/v/release/mc5024/Plana-App?label=release)](https://github.com/mc5024/Plana-App/releases)
+[![Release](https://img.shields.io/github/v/release/ZZZa-o/Plana-App?label=release)](https://github.com/ZZZa-o/Plana-App/releases)
 [![Android](https://img.shields.io/badge/Android-7.0%2B-3ddc84?logo=android&logoColor=white)](#building)
 [![Flutter](https://img.shields.io/badge/built%20with-Flutter-02569B?logo=flutter&logoColor=white)](https://flutter.dev)
 
-[![Download latest APK](https://img.shields.io/github/v/release/mc5024/Plana-App?label=Download%20APK&style=for-the-badge&logo=android&logoColor=white&color=3ddc84)](https://github.com/mc5024/Plana-App/releases/latest)
+[![Download latest APK](https://img.shields.io/github/v/release/ZZZa-o/Plana-App?label=Download%20APK&style=for-the-badge&logo=android&logoColor=white&color=3ddc84)](https://github.com/ZZZa-o/Plana-App/releases/latest)
 
 [简体中文](README.md) · **English**
 
@@ -100,7 +100,7 @@ QQ group: **1078261982**
 
 Joining the QQ group does not grant Bot authorization, but feedback and suggestions are welcome there.
 
-Please report bugs and feature requests via [Issues](https://github.com/mc5024/Plana-App/issues).
+Please report bugs and feature requests via [Issues](https://github.com/ZZZa-o/Plana-App/issues).
 
 ## Building
 

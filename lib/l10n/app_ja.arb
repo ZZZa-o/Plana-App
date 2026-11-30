@@ -13,6 +13,8 @@
   "generate": "生成",
   "model": "AIモデル",
   "prompt": "プロンプト",
+  "promptSchemes": "プロンプトの選択",
+  "artistString": "画師プロンプト",
   "positivePrompt": "プロンプト",
   "negativePrompt": "除外したい要素",
   "characterPrompts": "キャラクタープロンプト",
@@ -131,5 +133,5 @@
   "promptAssetsNoMatch": "一致する素材が見つかりません。",
   "importScheduler": "ノイズ設定",
   "importSeed": "シード値",
-  "tabImages": "画像"
+  "tabImages": "プロンプト集"
 }

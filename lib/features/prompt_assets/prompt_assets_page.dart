@@ -9,6 +9,7 @@ import '../generate/generate_state.dart';
 import '../generate/widgets/common.dart'
     show confirmDialog, hintSnack, sharedAxisRoute;
 import '../inspiration/tag_library.dart';
+import '../inspiration/artist_models.dart';
 import '../inspiration/tag_models.dart';
 import '../shell/shell_state.dart';
 import '../../l10n/l10n.dart';
@@ -55,6 +56,27 @@ class _PromptAssetsPageState extends ConsumerState<PromptAssetsPage> {
   IconData get _categoryIcon =>
       _isArtist ? Icons.palette_outlined : Icons.text_snippet_outlined;
 
+  List<String> _modelBadges(TagEntry entry) {
+    final models = entry.models.isNotEmpty
+        ? entry.models
+        : [if (entry.recipe case final recipe?) recipe.model];
+    final labels = <String>[];
+    for (final id in normalizeArtistModels(models)) {
+      final model = findArtistModel(id);
+      final label = model == null
+          ? artistModelShort(id)
+          : switch (model.group) {
+              ArtistModelGroup.naiV5 => 'V5',
+              ArtistModelGroup.naiV4 =>
+                model.id.startsWith('v4.5-') ? 'V4.5' : 'V4',
+              ArtistModelGroup.anima => 'Anima',
+              ArtistModelGroup.krea => 'Krea',
+            };
+      if (!labels.contains(label)) labels.add(label);
+    }
+    return labels;
+  }
+
   String _groupLabel(BuildContext context, String group) =>
       group == kPromptAssetDefaultCategory
       ? context.l10n.defaultCategory
@@ -86,6 +108,8 @@ class _PromptAssetsPageState extends ConsumerState<PromptAssetsPage> {
       extra: PromptAssetMeta(
         author: meta.author,
         source: meta.source,
+        positiveRaw: meta.positiveRaw,
+        negativeRaw: meta.negativeRaw,
         tags: meta.selectedTags,
         isFavorite: !meta.isFavorite,
       ).mergeInto(entry.extra),
@@ -95,9 +119,11 @@ class _PromptAssetsPageState extends ConsumerState<PromptAssetsPage> {
 
   void _useInGeneration(TagEntry entry) {
     final notifier = ref.read(generateProvider.notifier);
-    notifier.addEntrySections([
-      _isPrompt ? entry.copyWith(negative: '') : entry,
-    ]);
+    if (_isPrompt) {
+      notifier.selectPromptAsset(entry);
+    } else {
+      notifier.addEntrySections([entry]);
+    }
     ref.read(shellIndexProvider.notifier).select(kTabCreate);
     hintSnack(
       context,
@@ -108,6 +134,7 @@ class _PromptAssetsPageState extends ConsumerState<PromptAssetsPage> {
 
   Widget _thumbnail(TagEntry entry) {
     final source = entry.previewUrl;
+    final modelBadges = _modelBadges(entry);
     final child = source == null || source.isEmpty
         ? Center(
             child: Icon(_categoryIcon, color: context.scheme.outline, size: 28),
@@ -142,7 +169,46 @@ class _PromptAssetsPageState extends ConsumerState<PromptAssetsPage> {
         aspectRatio: 5 / 3,
         child: ColoredBox(
           color: context.scheme.surfaceContainerHighest,
-          child: child,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              child,
+              if (modelBadges.isNotEmpty)
+                Positioned(
+                  top: 8,
+                  left: 8,
+                  right: 8,
+                  child: Wrap(
+                    key: const ValueKey('prompt-asset-model-markers'),
+                    spacing: 4,
+                    runSpacing: 4,
+                    children: [
+                      for (final label in modelBadges)
+                        Container(
+                          key: ValueKey('prompt-asset-model-marker-$label'),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: .62),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(
+                            label,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              height: 1,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -392,9 +458,8 @@ class _PromptAssetsPageState extends ConsumerState<PromptAssetsPage> {
                     entry.name.toLowerCase().contains(query) ||
                     promptAssetAuthor(entry).toLowerCase().contains(query) ||
                     promptAssetSource(entry).toLowerCase().contains(query) ||
-                    promptAssetTags(
-                      entry,
-                    ).any((tag) => tag.toLowerCase().contains(query)) ||
+                    promptAssetTags(entry)
+                        .any((tag) => tag.toLowerCase().contains(query)) ||
                     entry.positive.toLowerCase().contains(query) ||
                     entry.negative.toLowerCase().contains(query)))
               entry,

@@ -23,6 +23,8 @@ class PromptAssetMeta {
   const PromptAssetMeta({
     this.author = '',
     this.source = '',
+    this.positiveRaw = '',
+    this.negativeRaw = '',
     String category = kPromptAssetDefaultCategory,
     this.tags,
     this.isFavorite = false,
@@ -30,6 +32,8 @@ class PromptAssetMeta {
 
   final String author;
   final String source;
+  final String positiveRaw;
+  final String negativeRaw;
   final bool isFavorite;
   final String _legacyCategory;
 
@@ -56,6 +60,12 @@ class PromptAssetMeta {
     return PromptAssetMeta(
       author: raw['author'] is String ? raw['author'] as String : '',
       source: raw['source'] is String ? raw['source'] as String : '',
+      positiveRaw: raw['positiveRaw'] is String
+          ? raw['positiveRaw'] as String
+          : '',
+      negativeRaw: raw['negativeRaw'] is String
+          ? raw['negativeRaw'] as String
+          : '',
       category:
           raw['category'] is String &&
               (raw['category'] as String).trim().isNotEmpty
@@ -71,6 +81,8 @@ class PromptAssetMeta {
     return {
       'author': author.trim(),
       'source': source.trim(),
+      if (positiveRaw.isNotEmpty) 'positiveRaw': positiveRaw,
+      if (negativeRaw.isNotEmpty) 'negativeRaw': negativeRaw,
       // Keep the first tag in the historical field for older app versions.
       'category': tags.isEmpty ? kPromptAssetDefaultCategory : tags.first,
       'tags': tags,
