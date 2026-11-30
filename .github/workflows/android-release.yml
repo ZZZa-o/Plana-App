@@ -48,14 +48,14 @@ jobs:
       - name: Resolve dependencies
         run: flutter pub get
       - name: Build optimized arm64 APK
-        run: flutter build apk --release --target-platform android-arm64 --obfuscate --split-debug-info=symbols --tree-shake-icons --analyze-size
+        run: flutter build apk --release --target-platform android-arm64 --obfuscate --split-debug-info=symbols --tree-shake-icons
       - name: Verify and assemble release files
         run: |
           mkdir -p dist
           cp build/app/outputs/apk/release/Plana-*-arm64-v8a.apk dist/
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs dist/*.apk
           python3 - <<'PY'
-          import hashlib, re, subprocess, zipfile
+          import hashlib, re, subprocess, tarfile, zipfile
           from pathlib import Path
           version = re.search(r'^version: (\S+)\+', Path('pubspec.yaml').read_text(), re.M)[1]
           apk = next(Path('dist').glob('*.apk'))
@@ -66,11 +66,13 @@ jobs:
               assert 'assets/flutter_assets/assets/models/censor_n.ort' in package.namelist()
               assert 'assets/flutter_assets/assets/danbooru.tagidx' in package.namelist()
               assert not any(name.startswith(('test/', 'assets/flutter_assets/test/')) for name in package.namelist())
-          files = subprocess.check_output(['git', 'ls-files', '-z']).decode().split('\0')
-          with zipfile.ZipFile(f'dist/Plana-{version}-source.zip', 'w', zipfile.ZIP_DEFLATED) as source:
-              for name in files:
-                  if name and not name.startswith('test/'):
-                      source.write(name, name)
+          archive = subprocess.Popen(['git', 'archive', '--format=tar', 'HEAD'], stdout=subprocess.PIPE)
+          with tarfile.open(fileobj=archive.stdout, mode='r|') as tree:
+              with zipfile.ZipFile(f'dist/Plana-{version}-source.zip', 'w', zipfile.ZIP_DEFLATED) as source:
+                  for entry in tree:
+                      if entry.isfile() and not entry.name.startswith('test/'):
+                          source.writestr(entry.name, tree.extractfile(entry).read())
+          assert archive.wait() == 0
           sums = []
           for file in sorted(Path('dist').iterdir()):
               sums.append(f'{hashlib.sha256(file.read_bytes()).hexdigest()}  {file.name}')
