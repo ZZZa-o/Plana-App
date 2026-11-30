@@ -63,6 +63,8 @@ jobs:
               assert package.testzip() is None
               native = [name for name in package.namelist() if name.startswith('lib/') and name.endswith('.so')]
               assert native and all(name.startswith('lib/arm64-v8a/') for name in native), native
+              ort = package.getinfo('lib/arm64-v8a/libonnxruntime.so')
+              assert ort.file_size < 4_000_000, 'Expected the trimmed ONNX Runtime library'
               assert 'assets/flutter_assets/assets/models/censor_n.ort' in package.namelist()
               assert 'assets/flutter_assets/assets/danbooru.tagidx' in package.namelist()
               assert not any(name.startswith(('test/', 'assets/flutter_assets/test/')) for name in package.namelist())

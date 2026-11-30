@@ -91,6 +91,8 @@ android {
 
     packaging {
         jniLibs {
+            // 独立 APK 压缩原生库,安装时由系统解压,减少下载包体。
+            useLegacyPackaging = true
             // defaultConfig.abiFilters 管不到插件 AAR 里预编译的 .so:
             // jni/jni_flutter 就把 libdartjni.so 的 v7a/x86_64 版本一起打进来了
             // (181KB 死重,本 app 只出 arm64)。见 audit-findings F0-08。

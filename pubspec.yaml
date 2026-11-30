@@ -62,7 +62,8 @@ dependencies:
   material_color_utilities: ^0.13.0
   unorm_dart: ^0.3.2
   share_plus: ^12.0.2
-  flutter_onnxruntime: ^1.8.4
+  # 精简 AAR 使用 ONNX Runtime 1.23.0,必须匹配此插件版本。
+  flutter_onnxruntime: 1.8.4
   material_symbols_icons: ^4.2960.0
   google_sign_in: ^7.2.0
   google_sign_in_platform_interface: ^3.1.0
